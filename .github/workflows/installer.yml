@@ -21,7 +21,12 @@ jobs:
 
       - name: Copy app icon
         shell: pwsh
-        run: Copy-Item "src\DreamMusic.Desktop\app_icon.ico" "installer\app_icon.ico" -Force
+        run: |
+          $src = "src\DreamMusic.Desktop\app_icon.ico"
+          if (-not (Test-Path $src)) { throw "app_icon.ico not found at $src" }
+          New-Item -ItemType Directory -Force -Path "installer" | Out-Null
+          Copy-Item $src "installer\app_icon.ico" -Force
+          Write-Host "Copied icon to installer\app_icon.ico"
 
       - name: Install Inno Setup (Chocolatey)
         run: choco install innosetup -y --no-progress
