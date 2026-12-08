@@ -1,0 +1,410 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:DreamMusic.Views"
+             x:Class="DreamMusic.Views.MainView">
+    <UserControl.Styles>
+        <Style Selector="Button.playerControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,6"/>
+        </Style>
+        <Style Selector="Button.playerControl:pointerover">
+            <Setter Property="Background" Value="#483A3D45"/>
+            <Setter Property="BorderBrush" Value="#664A4D55"/>
+        </Style>
+        <Style Selector="Button.playerControl:pressed">
+            <Setter Property="Background" Value="#664A4D55"/>
+        </Style>
+        <Style Selector="Button.playerControl:focus">
+            <Setter Property="BorderBrush" Value="#AAFFFFFF"/>
+        </Style>
+        <Style Selector="Button.playbackControl">
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Slider.playerProgress">
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="MinHeight" Value="22"/>
+        </Style>
+        <Style Selector="Button.gearControl">
+            <Setter Property="Opacity" Value="0.08"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.gearControl:pointerover">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Background" Value="#553A3D45"/>
+        </Style>
+        <Style Selector="Button.gearControl:focus">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid x:Name="RootGrid">
+        <Border x:Name="BgOverlay" Background="#66000000" IsVisible="False"/>
+
+        <Grid Margin="20" RowDefinitions="*,Auto,Auto">
+            <ScrollViewer x:Name="MainScrollViewer" Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                <Grid x:Name="PlayerLayout" MinHeight="360"
+                      ColumnDefinitions="*,*" RowDefinitions="*">
+                    <StackPanel x:Name="TrackPanel" Grid.Column="0" Grid.Row="0"
+                                VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel x:Name="TrackInfoPanel" Spacing="4"
+                                    HorizontalAlignment="Center" Margin="0,0,0,16">
+                            <TextBlock x:Name="TitleText" Text="梦之音乐 · 未选择本地音频"
+                                       FontSize="30" FontWeight="SemiBold"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="ArtistText" FontSize="18" Opacity="0.72"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="QueueText" FontSize="12" Opacity="0.65"/>
+                        </StackPanel>
+                        <Border x:Name="CoverBorder" Width="340" Height="340" CornerRadius="24"
+                                ClipToBounds="True" Background="#33888888"
+                                HorizontalAlignment="Center">
+                            <Grid>
+                                <TextBlock Text="♪" FontSize="96" Opacity="0.5"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image x:Name="CoverImage" Stretch="UniformToFill"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid x:Name="PlayerDetailsPanel" Grid.Column="1" Grid.Row="0"
+                          RowDefinitions="Auto,*,Auto" VerticalAlignment="Stretch"
+                          Margin="28,12,12,12">
+                        <StackPanel Grid.Row="0" Orientation="Horizontal"
+                                    HorizontalAlignment="Right" Spacing="8" Margin="0,0,0,8">
+                            <Button x:Name="TogglePlaybackControlsBtn" Content="❞"
+                                    FontSize="24" MinWidth="52" MinHeight="48"
+                                    Classes="playerControl"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    ToolTip.Tip="隐藏 / 显示时间轴和播放按钮"/>
+                            <Button x:Name="ToggleControlsBtn" Content="隐藏按钮"
+                                    MinHeight="42" Classes="playerControl"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    ToolTip.Tip="隐藏或显示时间轴、播放和歌词按钮"/>
+                        </StackPanel>
+
+                        <Grid x:Name="CenterContent" Grid.Row="1" RowDefinitions="*,Auto">
+                            <Border x:Name="LyricsHost" Grid.Row="0" IsVisible="True"
+                                    VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                                    Padding="0" MinHeight="340" Background="Transparent">
+                                <v:LyricPanel x:Name="InlineLyric"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"/>
+                            </Border>
+
+                            <StackPanel x:Name="PlaybackControls" Grid.Row="1" Spacing="4"
+                                        VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TimeCurText" Grid.Column="0" Text="0:00"
+                                               VerticalAlignment="Center" Opacity="0.8"/>
+                                    <Grid Grid.Column="1" Margin="12,0" Height="44">
+                                        <Canvas x:Name="SpectrumCanvas" IsVisible="False"
+                                                IsHitTestVisible="False" Height="24"
+                                                VerticalAlignment="Center"/>
+                                        <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1"
+                                                Value="0" Classes="playerProgress">
+                                            <Slider.Resources>
+                                                <x:Double x:Key="SliderTrackThemeHeight">3</x:Double>
+                                            </Slider.Resources>
+                                        </Slider>
+                                    </Grid>
+                                    <TextBlock x:Name="TimeTotalText" Grid.Column="2" Text="0:00"
+                                               VerticalAlignment="Center" Opacity="0.8"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" Spacing="12" Margin="0,8,0,0">
+                                    <Button x:Name="PreviousTrackBtn" Content="|◀" MinWidth="48" MinHeight="46"
+                                            Classes="playerControl playbackControl"
+                                            ToolTip.Tip="上一首"/>
+                                    <Button x:Name="BackTenBtn" Content="↶ 10" MinWidth="58" MinHeight="46"
+                                            Classes="playerControl playbackControl"
+                                            ToolTip.Tip="回退 10 秒"/>
+                                    <Button x:Name="PlayPauseBtn" Content="▶" MinWidth="68" MinHeight="58"
+                                            FontSize="24" Padding="16,8" Classes="playerControl playbackControl"
+                                            ToolTip.Tip="播放"/>
+                                    <Button x:Name="ForwardTenBtn" Content="10 ↷" MinWidth="58" MinHeight="46"
+                                            Classes="playerControl playbackControl"
+                                            ToolTip.Tip="前进 10 秒"/>
+                                    <Button x:Name="NextTrackBtn" Content="▶|" MinWidth="48" MinHeight="46"
+                                            Classes="playerControl playbackControl"
+                                            ToolTip.Tip="下一首"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel x:Name="BottomControlsPanel" Grid.Row="2" Spacing="4"
+                                    Margin="0,14,0,0">
+                            <StackPanel x:Name="LyricActionButtons" Orientation="Horizontal"
+                                        HorizontalAlignment="Center" Spacing="8">
+                                <Button x:Name="ToggleLyricsBtn" Content="词"
+                                        MinWidth="42" Classes="playerControl"
+                                        ToolTip.Tip="显示 / 隐藏歌词"/>
+                                <Button x:Name="LyricSettingsBtn" Content="Aa"
+                                        MinWidth="48" Classes="playerControl"
+                                        ToolTip.Tip="歌词字号、字体、颜色和跳动设置"/>
+                                <Button x:Name="ToggleOverlayBtn" Content="桌面歌词"
+                                        Classes="playerControl" ToolTip.Tip="显示 / 隐藏桌面歌词"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+
+            <TextBlock x:Name="StatusText" Grid.Row="2" FontSize="12" Opacity="0.8"
+                       TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </Grid>
+
+        <StackPanel x:Name="GearHost" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Margin="14">
+            <Border x:Name="GearMenuPanel" IsVisible="False" Margin="0,0,0,8"
+                    Padding="14" CornerRadius="12" Background="#E622242B"
+                    BorderBrush="#554A4D55" BorderThickness="1">
+                <StackPanel Spacing="8">
+                    <StackPanel x:Name="GearMenuActions" Spacing="8">
+                        <ComboBox x:Name="BackdropCombo" Width="240" SelectedIndex="0">
+                            <ComboBoxItem Content="云母 Mica（Win11）" Tag="MicaLike"/>
+                            <ComboBoxItem Content="Acrylic 毛玻璃" Tag="AcrylicBlur"/>
+                            <ComboBoxItem Content="自定义背景图" Tag="CustomImage"/>
+                            <ComboBoxItem Content="全透明模式" Tag="Transparent"/>
+                            <ComboBoxItem Content="专辑封面主题色" Tag="AlbumColor"/>
+                        </ComboBox>
+                        <Button x:Name="PickBgBtn" Content="选背景图" Classes="playerControl"
+                                HorizontalAlignment="Stretch"/>
+                        <Button x:Name="ExperimentalBtn" Content="⋯ 扩展" Classes="playerControl"
+                                HorizontalAlignment="Stretch"/>
+                        <Button x:Name="SponsorBtn" Content="♥ 支持" IsVisible="False"
+                                Classes="playerControl" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="OpenAudioBtn" Content="打开歌曲 / 播放列表"
+                                Classes="playerControl" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="ScanAudioFolderBtn" Content="扫描音乐文件夹"
+                                Classes="playerControl" HorizontalAlignment="Stretch"
+                                ToolTip.Tip="只扫描你选择的文件夹及其子文件夹"/>
+                        <Button x:Name="PickLyricBtn" Content="选择歌词" Classes="playerControl"
+                                HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Button x:Name="GearMenuBtn" Content="⚙" Width="42" Height="42"
+                    FontSize="22" Padding="0"
+                    HorizontalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Classes="gearControl"
+                    ToolTip.Tip="设置和歌曲操作"/>
+        </StackPanel>
+
+        <Border x:Name="LyricSettingsPanel" IsVisible="False" Background="#CC000000">
+            <Border MaxWidth="520" MaxHeight="760" Margin="16" Padding="22" CornerRadius="16" Background="#FF23252C"
+                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                    <TextBlock Text="歌词与播放界面设置" FontSize="18" FontWeight="SemiBold"
+                               Foreground="White"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="歌词字号（20–64）" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LyricFontSizeText" Grid.Column="1" Foreground="White"/>
+                    </Grid>
+                    <Slider x:Name="LyricFontSizeSlider" Minimum="20" Maximum="64" Value="32"/>
+                    <TextBlock Text="歌词字体" Foreground="White"/>
+                    <ComboBox x:Name="LyricFontCombo" SelectedIndex="0">
+                        <ComboBoxItem Content="默认字体" Tag="Default"/>
+                        <ComboBoxItem Content="Microsoft YaHei UI" Tag="Microsoft YaHei UI"/>
+                        <ComboBoxItem Content="Segoe UI" Tag="Segoe UI"/>
+                        <ComboBoxItem Content="Arial" Tag="Arial"/>
+                        <ComboBoxItem Content="Noto Sans CJK SC" Tag="Noto Sans CJK SC"/>
+                    </ComboBox>
+                    <CheckBox x:Name="AutoLyricColorCheck">
+                        <TextBlock Text="根据专辑封面自动取色" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="LyricBounceCheck">
+                        <TextBlock Text="启用歌词跳动效果" Foreground="White"/>
+                    </CheckBox>
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Text="自定义颜色（关闭自动取色后生效）"
+                                   Foreground="White" VerticalAlignment="Center"/>
+                        <Border x:Name="LyricColorPreview" Grid.Column="1" Width="34" Height="24"
+                                CornerRadius="5" BorderBrush="#88FFFFFF" BorderThickness="1"/>
+                        <TextBlock Grid.Row="1" Text="红" Foreground="White" VerticalAlignment="Center"/>
+                        <Slider x:Name="LyricRedSlider" Grid.Row="1" Grid.Column="1"
+                                Minimum="0" Maximum="255" Value="114" Width="220"/>
+                        <TextBlock Grid.Row="2" Text="绿" Foreground="White" VerticalAlignment="Center"/>
+                        <Slider x:Name="LyricGreenSlider" Grid.Row="2" Grid.Column="1"
+                                Minimum="0" Maximum="255" Value="199" Width="220"/>
+                        <TextBlock Grid.Row="3" Text="蓝" Foreground="White" VerticalAlignment="Center"/>
+                        <Slider x:Name="LyricBlueSlider" Grid.Row="3" Grid.Column="1"
+                                Minimum="0" Maximum="255" Value="255" Width="220"/>
+                        <TextBox x:Name="LyricColorInput" Grid.Row="4" Grid.ColumnSpan="2"
+                                 Watermark="#FF72C7FF"/>
+                    </Grid>
+                    <TextBlock Text="也可以直接输入 #RRGGBB 或 #AARRGGBB。" FontSize="12"
+                               Opacity="0.7" Foreground="White" TextWrapping="Wrap"/>
+                    <Separator/>
+                    <TextBlock Text="播放按钮与时间轴" FontWeight="SemiBold" Foreground="White"/>
+                    <TextBlock Text="按钮 / 图标样式预设" Foreground="White"/>
+                    <ComboBox x:Name="PlayerControlPresetCombo" SelectedIndex="0">
+                        <ComboBoxItem Content="轻玻璃圆角（推荐）" Tag="Glass"/>
+                        <ComboBoxItem Content="圆形经典" Tag="Circle"/>
+                        <ComboBoxItem Content="方角线性" Tag="Square"/>
+                    </ComboBox>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="按钮尺寸（40–64）" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlayerButtonSizeText" Grid.Column="1" Foreground="White"/>
+                    </Grid>
+                    <Slider x:Name="PlayerButtonSizeSlider" Minimum="40" Maximum="64" Value="48"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="图标字号（14–32）" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlayerIconSizeText" Grid.Column="1" Foreground="White"/>
+                    </Grid>
+                    <Slider x:Name="PlayerIconSizeSlider" Minimum="14" Maximum="32" Value="22"/>
+                    <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock Text="图标颜色" Foreground="White" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBox x:Name="PlayerIconColorInput" Grid.Column="1" Text="#FFF4F6F8"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="时间轴粗细（2–8）" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ProgressThicknessText" Grid.Column="1" Foreground="White"/>
+                    </Grid>
+                    <Slider x:Name="ProgressThicknessSlider" Minimum="2" Maximum="8" Value="3"/>
+                    <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock Text="时间轴颜色" Foreground="White" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBox x:Name="ProgressColorInput" Grid.Column="1" Text="#FF168BFF"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="歌词动画强度" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LyricBounceIntensityText" Grid.Column="1" Foreground="White"/>
+                    </Grid>
+                    <Slider x:Name="LyricBounceIntensitySlider" Minimum="0" Maximum="100" Value="100"/>
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button x:Name="LyricSettingsCloseBtn" Content="取消" Margin="4"/>
+                        <Button x:Name="LyricSettingsSaveBtn" Content="应用" Margin="4"/>
+                    </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Border>
+
+        <Border x:Name="ExperimentalPanel" IsVisible="False" Background="#CC000000">
+            <Border MaxWidth="760" MaxHeight="760" Margin="16" Padding="20" CornerRadius="16" Background="#FF23252C"
+                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="实验性模块（按需开启，默认不加载）" FontSize="16"
+                               FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+                    <CheckBox x:Name="OnlineLyricsCheck">
+                        <TextBlock Text="启用实验性联网歌词接口（缺本地歌词时按需查询）" Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ExternalAudioCheck">
+                        <TextBlock Text="启用实验性外部音源加载接口" Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox x:Name="SmartLyricAiCheck">
+                        <TextBlock Text="启用小型 AI 纯文本歌词识别与时间轴估算" Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox x:Name="AudioSpectrumCheck">
+                        <TextBlock Text="启用 Windows 实时频谱；同时开启 AI 时辅助纯文本歌词估时（不改变播放进度）"
+                                   Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <Separator Margin="0,6"/>
+                    <TextBlock Text="音频均衡器与诊断" FontWeight="SemiBold" Foreground="White"/>
+                    <CheckBox x:Name="AudioEqualizerEnabledCheck">
+                        <TextBlock Text="启用 10 段均衡器（关闭时不处理音频）"
+                                   Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <ComboBox x:Name="AudioEqualizerPresetCombo" SelectedIndex="0">
+                        <ComboBoxItem Content="平直" Tag="Flat"/>
+                        <ComboBoxItem Content="低音增强" Tag="Bass"/>
+                        <ComboBoxItem Content="人声清晰" Tag="Vocal"/>
+                        <ComboBoxItem Content="流行" Tag="Pop"/>
+                        <ComboBoxItem Content="摇滚" Tag="Rock"/>
+                        <ComboBoxItem Content="古典" Tag="Classical"/>
+                        <ComboBoxItem Content="爵士" Tag="Jazz"/>
+                        <ComboBoxItem Content="自定义" Tag="Custom"/>
+                    </ComboBox>
+                    <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*" Height="150">
+                        <StackPanel Grid.Column="0" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq31Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="31" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq62Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="62" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq125Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="125" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq250Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="250" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq500Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="500" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="5" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq1000Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="1k" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="6" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq2000Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="2k" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="7" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq4000Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="4k" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="8" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq8000Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="8k" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="9" HorizontalAlignment="Center" Spacing="4">
+                            <Slider x:Name="Eq16000Slider" Orientation="Vertical" Minimum="-12" Maximum="12" Value="0" Height="112"/>
+                            <TextBlock Text="16k" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="AudioEqualizerGainText" Foreground="White" FontSize="11"
+                               Opacity="0.75" TextWrapping="Wrap"/>
+                    <TextBlock Text="增益范围：-12 至 +12 dB；均衡器按最大提升量预留峰值余量。"
+                               Foreground="White" FontSize="11" Opacity="0.7" TextWrapping="Wrap"/>
+                    <Button x:Name="AudioDiagnosticsBtn" Content="扫描当前曲目音频"
+                            HorizontalAlignment="Stretch"/>
+                    <TextBlock x:Name="AudioDiagnosticsText" Text="诊断只在点击后运行，可再次点击取消。"
+                               Foreground="White" FontSize="12" Opacity="0.8" TextWrapping="Wrap"/>
+                    <CheckBox x:Name="ExtraBounceCheck">
+                        <TextBlock Text="启用实验性增强跳动交互" Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <Separator Margin="0,6"/>
+                    <CheckBox x:Name="SponsorVisibleCheck">
+                        <TextBlock Text="在顶栏显示开源赞赏入口" Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button x:Name="ExpPreviewSponsorBtn" Content="预览赞赏码槽位" Margin="4"/>
+                        <Button x:Name="ExpCloseBtn" Content="取消" Margin="4"/>
+                        <Button x:Name="ExpSaveBtn" Content="应用并保存" Margin="4"/>
+                    </WrapPanel>
+                </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Border>
+
+        <Border x:Name="SponsorPanel" IsVisible="False" Background="#CC000000">
+            <Border Margin="16" Padding="20" CornerRadius="16" Background="#FF23252C"
+                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <TextBlock x:Name="SponsorTitleText" Text="支持《梦之音乐》开发"
+                               FontSize="18" FontWeight="SemiBold" Foreground="White" TextAlignment="Center"/>
+                    <Border Width="200" Height="200" CornerRadius="12" BorderBrush="#44888888"
+                            BorderThickness="1" Background="#14888888">
+                        <Image x:Name="SponsorQrImage" Stretch="Uniform" Margin="8"/>
+                    </Border>
+                    <TextBlock x:Name="SponsorHintText" FontSize="12" Opacity="0.7" Foreground="White"
+                               TextAlignment="Center" TextWrapping="Wrap" MaxWidth="240"/>
+                    <Button x:Name="SponsorCloseBtn" Content="关闭" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

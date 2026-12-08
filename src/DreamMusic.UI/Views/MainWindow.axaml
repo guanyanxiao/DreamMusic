@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:DreamMusic.Views"
+        x:Class="DreamMusic.Views.MainWindow"
+        Title="梦之音乐"
+        Width="900" Height="640"
+        MinWidth="360" MinHeight="520"
+        SystemDecorations="BorderOnly"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/app_icon.ico"
+        Background="Transparent">
+    <Window.Styles>
+        <Style Selector="Button.chromeButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.chromeButton:pointerover">
+            <Setter Property="Background" Value="#33FFFFFF"/>
+        </Style>
+        <Style Selector="Button.chromeClose:pointerover">
+            <Setter Property="Background" Value="#FFE81123"/>
+        </Style>
+    </Window.Styles>
+    <Grid>
+        <v:MainView x:Name="Root"/>
+        <Border x:Name="TitleBar" Height="36" IsVisible="False"
+                HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                Background="#E61C1E24">
+            <Grid ColumnDefinitions="*,Auto">
+                <Border x:Name="TitleBarDragRegion" Grid.Column="0" Background="Transparent">
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0">
+                        <Image Source="/Assets/app_icon.png" Width="18" Height="18"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Stretch="Uniform"/>
+                        <TextBlock Text="梦之音乐" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Stretch">
+                    <Button x:Name="MinimizeWindowBtn" Classes="chromeButton"
+                            Content="—" Width="46" Height="36" FontSize="14"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                    <Button x:Name="MaximizeWindowBtn" Classes="chromeButton"
+                            Content="□" Width="46" Height="36" FontSize="14"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                    <Button x:Name="CloseWindowBtn" Classes="chromeButton chromeClose"
+                            Content="×" Width="46" Height="36" FontSize="20"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

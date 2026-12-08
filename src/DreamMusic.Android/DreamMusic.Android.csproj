@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DreamMusic.AndroidApp</RootNamespace>
+    <AssemblyName>DreamMusic.Android</AssemblyName>
+
+    <ApplicationId>com.dreammusic.player</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+
+    <!-- 只出 arm64（iQOO Neo9 Pro 是 arm64），包更小、编译更快 -->
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+
+    <!-- 先保证能跑：关闭裁剪，避免 TagLib / Avalonia 反射被误删 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="11.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DreamMusic.UI\DreamMusic.UI.csproj" />
+  </ItemGroup>
+
+</Project>

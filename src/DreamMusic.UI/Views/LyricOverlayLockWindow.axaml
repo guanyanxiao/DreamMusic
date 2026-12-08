@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DreamMusic.Views.LyricOverlayLockWindow"
+        Width="40" Height="40"
+        CanResize="False"
+        SystemDecorations="None"
+        WindowStartupLocation="Manual"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False">
+    <Grid Background="Transparent">
+        <Button x:Name="UnlockButton" Padding="0"
+                Background="Transparent" BorderBrush="Transparent"
+                BorderThickness="0" ToolTip.Tip="点击解锁歌词（Ctrl+Alt+L）"
+                AutomationProperties.Name="解锁歌词"
+                Click="UnlockButton_Click">
+            <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets"
+                       FontSize="17" Foreground="White"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Button>
+    </Grid>
+</Window>

@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:DreamMusic.Views"
+        x:Class="DreamMusic.Views.LyricOverlayWindow"
+        Title="梦之音乐 - 动态歌词"
+        Width="820" Height="190"
+        CanResize="False"
+        SystemDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False">
+    <Grid x:Name="OverlayRoot" Background="Transparent">
+        <v:LyricPanel x:Name="LyricHost" Background="Transparent">
+            <v:LyricPanel.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="歌词设置" Click="LyricSettingsMenuItem_Click"/>
+                </ContextMenu>
+            </v:LyricPanel.ContextMenu>
+        </v:LyricPanel>
+        <Canvas x:Name="ToolsCanvas" Background="Transparent">
+            <StackPanel x:Name="ToolStrip" Background="Transparent"
+                        Orientation="Horizontal" Spacing="4" IsVisible="False">
+                <Button x:Name="SettingsToolButton" Width="34" Height="34"
+                        Padding="0" Background="Transparent" BorderBrush="Transparent"
+                        BorderThickness="0" ToolTip.Tip="歌词设置"
+                        AutomationProperties.Name="歌词设置"
+                        Click="SettingsToolButton_Click">
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="17" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="LockToolButton" Width="34" Height="34"
+                        Padding="0" Background="Transparent" BorderBrush="Transparent"
+                        BorderThickness="0" ToolTip.Tip="锁定歌词（Ctrl+Alt+L 切换）"
+                        AutomationProperties.Name="锁定歌词"
+                        Click="LockToolButton_Click">
+                    <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="17" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Button>
+            </StackPanel>
+        </Canvas>
+    </Grid>
+</Window>

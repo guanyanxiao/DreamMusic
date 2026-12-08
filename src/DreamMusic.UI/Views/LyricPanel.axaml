@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DreamMusic.Views.LyricPanel"
+             Background="Transparent">
+    <Grid x:Name="LinesGrid" Background="Transparent"
+          HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="1.5*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="1.5*"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="PreviousThirdText" Grid.Row="1"
+                   FontSize="15" Opacity="0.2" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False"/>
+        <TextBlock x:Name="PreviousPreviousText" Grid.Row="2"
+                   FontSize="15" Opacity="0.28" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False"/>
+        <TextBlock x:Name="PreviousText" Grid.Row="3"
+                   FontSize="15" Opacity="0.4" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <Border x:Name="LineHost" Grid.Row="4" HorizontalAlignment="Center"
+                VerticalAlignment="Center" Background="Transparent">
+            <WrapPanel x:Name="LineWrap" HorizontalAlignment="Center" Orientation="Horizontal"/>
+        </Border>
+        <TextBlock x:Name="NextText" Grid.Row="5"
+                   FontSize="15" Opacity="0.65" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NextNextText" Grid.Row="6"
+                   FontSize="15" Opacity="0.4" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False"/>
+        <TextBlock x:Name="NextNextNextText" Grid.Row="7"
+                   FontSize="15" Opacity="0.28" TextAlignment="Center"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False"/>
+    </Grid>
+</UserControl>
