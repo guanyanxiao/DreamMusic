@@ -32,8 +32,6 @@ ArchitecturesInstallIn64BitMode=x64
 ; 页面
 DisableProgramGroupPage=yes
 DisableReadyPage=no
-; 卸载
-UninstallDisplayNames={#MyAppName}
 ; 权限：安装到 Program Files 需要管理员
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
