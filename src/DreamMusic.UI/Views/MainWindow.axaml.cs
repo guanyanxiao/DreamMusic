@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace DreamMusic.Views;
 
@@ -14,11 +15,40 @@ public partial class MainWindow : Window
         InitializeComponent();
         MinimizeWindowBtn.Click += (_, _) => WindowState = WindowState.Minimized;
         MaximizeWindowBtn.Click += (_, _) => ToggleMaximize();
-        CloseWindowBtn.Click += (_, _) => Close();
+        CloseWindowBtn.Click += (_, _) => HideToTray();
         TitleBarDragRegion.PointerPressed += OnTitleBarPointerPressed;
         PointerMoved += OnPointerMoved;
         PointerExited += OnPointerExited;
+        Closing += (_, e) =>
+        {
+            if (App.IsExplicitExit)
+                return;
+
+            e.Cancel = true;
+            HideToTray();
+        };
         Closed += (_, _) => Root.Shutdown();
+    }
+
+    public void ShowFromTray()
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Show();
+        Root.SetRenderingSuspended(false);
+        Activate();
+    }
+
+    public void OpenSettingsFromTray()
+    {
+        ShowFromTray();
+        Root.OpenSettingsFromTray();
+    }
+
+    private void HideToTray()
+    {
+        Root.SetRenderingSuspended(true);
+        Hide();
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)

@@ -15,6 +15,34 @@ public enum LyricTextColorMode
     Black
 }
 
+public enum SpectrumInputSource
+{
+    SystemOutput,
+    CurrentPlayer
+}
+
+public enum SpectrumPlacement
+{
+    Bottom,
+    Top,
+    Left,
+    Right
+}
+
+public enum SpectrumDirection
+{
+    Forward,
+    Reverse,
+    Symmetric
+}
+
+public enum SpectrumColorMode
+{
+    Custom,
+    AlbumColor,
+    ThemeColor
+}
+
 public enum DistributionChannelMode
 {
     LightShellAutoFetch, // 仅下载轻量安装壳，自动拉取并安装
@@ -74,9 +102,15 @@ public sealed record AudioDiagnosticReport(
 public interface IAudioSpectrumSource
 {
     const int BandCount = 32;
+    const int MaxBandCount = 256;
 
     void SetSpectrumEnabled(bool enabled);
     bool TryGetSpectrum(Span<float> bands);
+}
+
+public interface ISystemAudioSpectrumSource : IAudioSpectrumSource, IDisposable
+{
+    event Action<Exception>? CaptureFailed;
 }
 
 public interface IAudioEqualizer
@@ -108,7 +142,14 @@ public interface IWindowInputController
     bool TrySetHitTestCallback(
         nint nativeWindowHandle,
         Func<double, double, bool> isClientHitTest);
+    bool TryRegisterHotKey(
+        nint nativeWindowHandle,
+        int id,
+        uint modifiers,
+        uint virtualKey,
+        Action callback);
     bool TryRegisterLockToggleHotKey(nint nativeWindowHandle, Action callback);
+    bool TrySetClickThrough(nint nativeWindowHandle, bool enabled);
     bool TrySetLocked(nint nativeWindowHandle, bool locked);
     void ReleaseWindow(nint nativeWindowHandle);
 }

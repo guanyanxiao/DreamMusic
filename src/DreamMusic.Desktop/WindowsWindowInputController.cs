@@ -19,6 +19,7 @@ internal sealed class WindowsWindowInputController : IWindowInputController
     private const uint VkL = 0x4C;
     private const long WsExTransparent = 0x00000020;
     private const long WsExLayered = 0x00080000;
+    private const long WsExNoActivate = 0x08000000;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoZOrder = 0x0004;
@@ -37,16 +38,72 @@ internal sealed class WindowsWindowInputController : IWindowInputController
             isClientHitTest == null)
             return false;
 
-        if (_windowHooks.TryGetValue(nativeWindowHandle, out var existingHook))
+        if (!TryInstallWindowHook(nativeWindowHandle, isClientHitTest, out var hook))
+            return false;
+
+        hook.IsClientHitTest = isClientHitTest;
+        return true;
+    }
+
+    public bool TryRegisterHotKey(
+        nint nativeWindowHandle,
+        int id,
+        uint modifiers,
+        uint virtualKey,
+        Action callback)
+    {
+        if (!OperatingSystem.IsWindows() ||
+            nativeWindowHandle == 0 ||
+            callback == null ||
+            !TryInstallWindowHook(nativeWindowHandle, null, out var hook))
+            return false;
+
+        if (hook.HotKeyCallbacks.ContainsKey(id))
         {
-            existingHook.IsClientHitTest = isClientHitTest;
+            hook.HotKeyCallbacks[id] = callback;
             return true;
         }
 
-        WindowHook? hook = null;
+        Marshal.SetLastPInvokeError(0);
+        if (!RegisterHotKey(
+                nativeWindowHandle,
+                id,
+                modifiers | ModNoRepeat,
+                virtualKey))
+        {
+            Trace.TraceError(
+                "Could not register global hotkey {0}. Win32 error: {1}",
+                id,
+                Marshal.GetLastPInvokeError());
+            return false;
+        }
+
+        hook.HotKeyCallbacks.Add(id, callback);
+        return true;
+    }
+
+    public bool TryRegisterLockToggleHotKey(nint nativeWindowHandle, Action callback)
+    {
+        return TryRegisterHotKey(
+            nativeWindowHandle,
+            LockToggleHotKeyId,
+            ModAlt | ModControl,
+            VkL,
+            callback);
+    }
+
+    private bool TryInstallWindowHook(
+        nint nativeWindowHandle,
+        Func<double, double, bool>? isClientHitTest,
+        out WindowHook hook)
+    {
+        if (_windowHooks.TryGetValue(nativeWindowHandle, out hook!))
+            return true;
+
+        WindowHook? newHook = null;
         WindowProcDelegate windowProc = (handle, message, wParam, lParam) =>
-            WindowProc(hook!, handle, message, wParam, lParam);
-        hook = new WindowHook(isClientHitTest, windowProc);
+            WindowProc(newHook!, handle, message, wParam, lParam);
+        newHook = new WindowHook(isClientHitTest, windowProc);
 
         Marshal.SetLastPInvokeError(0);
         nint previousWindowProc = SetWindowLongPtr(
@@ -57,53 +114,23 @@ internal sealed class WindowsWindowInputController : IWindowInputController
         if (previousWindowProc == 0)
         {
             Trace.TraceError(
-                "Could not subclass lyric overlay window procedure. Win32 error: {0}",
+                "Could not subclass native window procedure. Win32 error: {0}",
                 error);
+            hook = null!;
             return false;
         }
 
-        hook.PreviousWindowProc = previousWindowProc;
+        newHook.PreviousWindowProc = previousWindowProc;
+        hook = newHook;
         _windowHooks.Add(nativeWindowHandle, hook);
         return true;
     }
 
-    public bool TryRegisterLockToggleHotKey(nint nativeWindowHandle, Action callback)
-    {
-        if (!OperatingSystem.IsWindows() ||
-            nativeWindowHandle == 0 ||
-            callback == null ||
-            !_windowHooks.TryGetValue(nativeWindowHandle, out var hook))
-            return false;
-
-        if (hook.IsLockHotKeyRegistered)
-        {
-            hook.LockHotKeyPressed = callback;
-            return true;
-        }
-
-        Marshal.SetLastPInvokeError(0);
-        if (!RegisterHotKey(
-                nativeWindowHandle,
-                LockToggleHotKeyId,
-                ModAlt | ModControl | ModNoRepeat,
-                VkL))
-        {
-            Trace.TraceError(
-                "Could not register the lyric lock hotkey. Win32 error: {0}",
-                Marshal.GetLastPInvokeError());
-            return false;
-        }
-
-        hook.LockHotKeyPressed = callback;
-        hook.IsLockHotKeyRegistered = true;
-        return true;
-    }
-
-    public bool TrySetLocked(nint nativeWindowHandle, bool locked)
+    public bool TrySetClickThrough(nint nativeWindowHandle, bool enabled)
     {
         if (!OperatingSystem.IsWindows() || nativeWindowHandle == 0)
             return false;
-        if (!locked && !_originalStyles.ContainsKey(nativeWindowHandle))
+        if (!enabled && !_originalStyles.ContainsKey(nativeWindowHandle))
             return true;
 
         Marshal.SetLastPInvokeError(0);
@@ -111,21 +138,24 @@ internal sealed class WindowsWindowInputController : IWindowInputController
         int getError = Marshal.GetLastPInvokeError();
         if (currentStyle == 0 && getError != 0)
         {
-            Trace.TraceError("Could not read lyric overlay window style. Win32 error: {0}", getError);
+            Trace.TraceError("Could not read click-through window style. Win32 error: {0}", getError);
             return false;
         }
 
         if (!_originalStyles.TryGetValue(nativeWindowHandle, out nint originalStyle))
         {
-            if (!locked)
+            if (!enabled)
                 return true;
 
             originalStyle = currentStyle;
             _originalStyles.Add(nativeWindowHandle, originalStyle);
         }
 
-        nint newStyle = locked
-            ? new nint(originalStyle.ToInt64() | WsExLayered | WsExTransparent)
+        nint newStyle = enabled
+            ? new nint(originalStyle.ToInt64() |
+                       WsExLayered |
+                       WsExTransparent |
+                       WsExNoActivate)
             : originalStyle;
         if (newStyle == currentStyle)
             return true;
@@ -135,7 +165,7 @@ internal sealed class WindowsWindowInputController : IWindowInputController
         int setError = Marshal.GetLastPInvokeError();
         if (previousStyle == 0 && setError != 0)
         {
-            Trace.TraceError("Could not change lyric overlay window style. Win32 error: {0}", setError);
+            Trace.TraceError("Could not change click-through window style. Win32 error: {0}", setError);
             return false;
         }
 
@@ -144,11 +174,14 @@ internal sealed class WindowsWindowInputController : IWindowInputController
 
         int positionError = Marshal.GetLastPInvokeError();
         Trace.TraceError(
-            "Could not refresh lyric overlay window style. Win32 error: {0}",
+            "Could not refresh click-through window style. Win32 error: {0}",
             positionError);
         RestoreExtendedStyle(nativeWindowHandle, previousStyle);
         return false;
     }
+
+    public bool TrySetLocked(nint nativeWindowHandle, bool locked) =>
+        TrySetClickThrough(nativeWindowHandle, locked);
 
     public void ReleaseWindow(nint nativeWindowHandle)
     {
@@ -160,12 +193,13 @@ internal sealed class WindowsWindowInputController : IWindowInputController
             return;
         }
 
-        if (hook.IsLockHotKeyRegistered &&
-            !UnregisterHotKey(nativeWindowHandle, LockToggleHotKeyId))
+        foreach (int id in hook.HotKeyCallbacks.Keys)
         {
-            Trace.TraceError(
-                "Could not unregister the lyric lock hotkey. Win32 error: {0}",
-                Marshal.GetLastPInvokeError());
+            if (!UnregisterHotKey(nativeWindowHandle, id))
+                Trace.TraceError(
+                    "Could not unregister hotkey {0}. Win32 error: {1}",
+                    id,
+                    Marshal.GetLastPInvokeError());
         }
 
         Marshal.SetLastPInvokeError(0);
@@ -191,21 +225,22 @@ internal sealed class WindowsWindowInputController : IWindowInputController
         nint wParam,
         nint lParam)
     {
-        if (message == WmHotKey && wParam.ToInt64() == LockToggleHotKeyId)
+        if (message == WmHotKey &&
+            hook.HotKeyCallbacks.TryGetValue(wParam.ToInt32(), out var callback))
         {
             try
             {
-                hook.LockHotKeyPressed?.Invoke();
+                callback();
             }
             catch (Exception exception)
             {
-                Trace.TraceError("Lyric lock hotkey failed: {0}", exception);
+                Trace.TraceError("Global hotkey callback failed: {0}", exception);
             }
 
             return 0;
         }
 
-        if (message != WmNcHitTest)
+        if (message != WmNcHitTest || hook.IsClientHitTest == null)
             return CallWindowProcW(
                 hook.PreviousWindowProc,
                 nativeWindowHandle,
@@ -292,7 +327,7 @@ internal sealed class WindowsWindowInputController : IWindowInputController
         SetWindowLongPtr(hWnd, GwlExStyle, style);
         int error = Marshal.GetLastPInvokeError();
         if (error != 0)
-            Trace.TraceError("Could not restore lyric overlay style. Win32 error: {0}", error);
+            Trace.TraceError("Could not restore window style. Win32 error: {0}", error);
         else if (!SetWindowPos(hWnd))
             Trace.TraceError(
                 "Could not refresh restored lyric overlay style. Win32 error: {0}",
@@ -300,14 +335,13 @@ internal sealed class WindowsWindowInputController : IWindowInputController
     }
 
     private sealed class WindowHook(
-        Func<double, double, bool> isClientHitTest,
+        Func<double, double, bool>? isClientHitTest,
         WindowProcDelegate windowProc)
     {
-        public Func<double, double, bool> IsClientHitTest { get; set; } = isClientHitTest;
+        public Func<double, double, bool>? IsClientHitTest { get; set; } = isClientHitTest;
         public WindowProcDelegate WindowProc { get; } = windowProc;
         public nint PreviousWindowProc { get; set; }
-        public Action? LockHotKeyPressed { get; set; }
-        public bool IsLockHotKeyRegistered { get; set; }
+        public Dictionary<int, Action> HotKeyCallbacks { get; } = new();
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]

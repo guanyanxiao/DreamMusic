@@ -22,6 +22,11 @@ namespace DreamMusic.Views;
 /// </summary>
 public partial class MainView : UserControl
 {
+    private const int RestoreInterfaceHotKeyId = 0x4D52;
+    private const uint ModAlt = 0x0001;
+    private const uint ModControl = 0x0002;
+    private const uint VkR = 0x52;
+
     private static readonly FilePickerFileType AudioType = new("音频文件")
     {
         Patterns = new[] { "*.mp3", "*.flac", "*.wav", "*.m4a", "*.aac", "*.ogg" },
@@ -52,20 +57,21 @@ public partial class MainView : UserControl
     private readonly LocalAudioSource _localAudio = new();
     private readonly SmartLyricAiModule _smartLyricAi = new();
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _transparencyRefreshTimer;
     private readonly List<IStorageFile> _playlist = new();
-    private readonly List<Border> _spectrumBars = new(IAudioSpectrumSource.BandCount);
     private readonly TranslateTransform _playbackControlsTransform = new(0, 0);
     private readonly Slider[] _equalizerSliders;
 
     private IAudioPlayer? _player;
     private IAudioSpectrumSource? _spectrumSource;
+    private ISystemAudioSpectrumSource? _systemSpectrumSource;
     private float[]? _spectrumValues;
-    private IBrush? _spectrumBrush;
     private LyricOverlayWindow? _overlay;
     private TrackInfo? _track;
     private IReadOnlyList<LyricLine> _lines = Array.Empty<LyricLine>();
     private Bitmap? _coverBitmap;
     private Bitmap? _backgroundBitmap;
+    private ISystemAudioSpectrumSource? _subscribedSystemSpectrumSource;
     private TopLevel? _transparencyTopLevel;
     private string? _activeAudioCachePath;
     private Color _activeLyricColor = Color.Parse("#FF72C7FF");
@@ -119,6 +125,18 @@ public partial class MainView : UserControl
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _timer.Tick += OnTick;
+        _transparencyRefreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(50)
+        };
+        _transparencyRefreshTimer.Tick += (_, _) =>
+        {
+            _transparencyRefreshTimer.Stop();
+            if (!_attached || _settings.Backdrop != BackdropMode.Transparent)
+                return;
+            ApplyThemeAndBackdrop(forceReapply: true);
+            LogTransparencyState("delayed refresh");
+        };
         ConfigureSpectrum();
 
         if (OperatingSystem.IsAndroid())
@@ -142,7 +160,7 @@ public partial class MainView : UserControl
         UpdateLyricAppearance();
         ApplyControlAppearance();
         UpdateLyricsLayout();
-        ApplyVisualMode();
+        ApplyThemeAndBackdrop();
         UpdatePlayButton();
         PlayerLayout.SizeChanged += (_, _) => UpdatePlayerLayout();
         MainScrollViewer.SizeChanged += (_, _) => UpdatePlayerLayout();
@@ -161,17 +179,31 @@ public partial class MainView : UserControl
         {
             _transparencyTopLevel = top;
             top.PropertyChanged += OnTopLevelPropertyChanged;
+            if (top is Window window)
+            {
+                window.Opened += OnMainWindowOpened;
+                window.Activated += OnMainWindowActivated;
+            }
         }
-        ApplyVisualMode(); // 此时才拿得到 TopLevel，用来设置窗口云母/透明
+        ApplyThemeAndBackdrop(
+            forceReapply: _settings.Backdrop == BackdropMode.Transparent);
     }
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attached = false;
+        _transparencyRefreshTimer.Stop();
         App.SuspendRequested -= OnSuspendRequested;
         if (_transparencyTopLevel != null)
         {
             _transparencyTopLevel.PropertyChanged -= OnTopLevelPropertyChanged;
+            if (_transparencyTopLevel is Window window)
+            {
+                window.Opened -= OnMainWindowOpened;
+                window.Activated -= OnMainWindowActivated;
+                if (window.TryGetPlatformHandle() is { } handle)
+                    App.WindowInputController?.ReleaseWindow(handle.Handle);
+            }
             _transparencyTopLevel = null;
         }
         Shutdown();
@@ -179,9 +211,80 @@ public partial class MainView : UserControl
 
     private void OnTopLevelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property.Name == nameof(TopLevel.ActualTransparencyLevel) &&
-            sender is TopLevel top)
+        if (sender is not TopLevel top)
+            return;
+
+        if (e.Property.Name == nameof(Window.WindowState))
+        {
+            LogTransparencyState(
+                $"WindowState {e.OldValue ?? "(null)"} -> {e.NewValue ?? "(null)"}");
+            if (e.OldValue is WindowState.Minimized &&
+                e.NewValue is WindowState state &&
+                state != WindowState.Minimized)
+                ScheduleTransparentRefresh();
+        }
+        else if (e.Property.Name == nameof(TopLevel.ActualTransparencyLevel))
+        {
+            LogTransparencyState("ActualTransparencyLevel changed");
             UpdateTransparencyStatus(top);
+        }
+    }
+
+    private void OnMainWindowOpened(object? sender, EventArgs e)
+    {
+        if (sender is TopLevel top)
+        {
+            LogTransparencyState("Opened");
+            if (_settings.Backdrop == BackdropMode.Transparent)
+                ScheduleTransparentRefresh();
+            else
+                ApplyThemeAndBackdrop();
+            RegisterRestoreInterfaceHotKey(top);
+        }
+    }
+
+    private void OnMainWindowActivated(object? sender, EventArgs e)
+    {
+        LogTransparencyState("Activated");
+        if (_settings.Backdrop == BackdropMode.Transparent)
+            ScheduleTransparentRefresh();
+    }
+
+    private void ScheduleTransparentRefresh()
+    {
+        if (_settings.Backdrop != BackdropMode.Transparent)
+            return;
+
+        _transparencyRefreshTimer.Stop();
+        _transparencyRefreshTimer.Start();
+    }
+
+    private void LogTransparencyState(string source)
+    {
+        if (_transparencyTopLevel is not Window window)
+            return;
+
+        Trace.TraceInformation(
+            "[MainWindow transparency] {0}: WindowState={1}, ActualTransparencyLevel={2}",
+            source,
+            window.WindowState,
+            window.ActualTransparencyLevel);
+    }
+
+    private void RegisterRestoreInterfaceHotKey(TopLevel top)
+    {
+        if (top is not Window window ||
+            window.TryGetPlatformHandle() is not { } handle)
+            return;
+
+        bool registered = App.WindowInputController?.TryRegisterHotKey(
+            handle.Handle,
+            RestoreInterfaceHotKeyId,
+            ModControl | ModAlt,
+            VkR,
+            () => Dispatcher.UIThread.Post(RestoreDefaultInterface)) == true;
+        if (!registered)
+            SetStatus("全局快捷键 Ctrl+Alt+R 注册失败，可右键窗口选择“恢复默认界面”。");
     }
 
     private void OnSuspendRequested()
@@ -204,6 +307,13 @@ public partial class MainView : UserControl
     public void Shutdown()
     {
         _timer.Stop();
+        _transparencyRefreshTimer.Stop();
+        _systemSpectrumSource?.SetSpectrumEnabled(false);
+        if (_subscribedSystemSpectrumSource != null)
+        {
+            _subscribedSystemSpectrumSource.CaptureFailed -= OnSystemSpectrumCaptureFailed;
+            _subscribedSystemSpectrumSource = null;
+        }
         _audioDiagnosticsCts?.Cancel();
         _lifecycle.Sleep(InlineLyric.ModuleId);
 
@@ -215,9 +325,7 @@ public partial class MainView : UserControl
         }
         _spectrumSource = null;
         _spectrumValues = null;
-        _spectrumBars.Clear();
-        SpectrumCanvas.Children.Clear();
-        SpectrumCanvas.IsVisible = false;
+        InlineSpectrum.IsVisible = false;
 
         var overlay = _overlay;
         _overlay = null;
@@ -240,34 +348,72 @@ public partial class MainView : UserControl
     {
         bool overlayVisible = _overlay?.IsVisible == true;
         bool inlineLyricsVisible = !_renderSuspended && LyricsHost.IsVisible && _lyricsVisible;
-        bool shouldRun = _player?.IsPlaying == true
-                         && _attached
-                         && (!_renderSuspended || overlayVisible);
+        bool playerRendering = _player?.IsPlaying == true &&
+                               _attached &&
+                               (!_renderSuspended || overlayVisible);
+        bool spectrumRendering = IsInAppSpectrumVisible && IsMainWindowVisible;
+        bool shouldRun = playerRendering || spectrumRendering;
+        UpdateSpectrumCapture();
 
-        if (shouldRun)
+        if (playerRendering)
         {
-            _spectrumSource?.SetSpectrumEnabled(true);
             if (inlineLyricsVisible) _lifecycle.WakeUp(InlineLyric.ModuleId);
             else _lifecycle.Sleep(InlineLyric.ModuleId);
             if (overlayVisible) _lifecycle.WakeUp(_overlay!.Lyric.ModuleId);
             else if (_overlay != null) _lifecycle.Sleep(_overlay.Lyric.ModuleId);
-
-            if (!_timer.IsEnabled)
-            {
-                _lastTick = Stopwatch.GetTimestamp();
-                _timer.Start();
-            }
-        }
-        else if (_timer.IsEnabled)
-        {
-            _timer.Stop();
-            _spectrumSource?.SetSpectrumEnabled(false);
-            _lifecycle.Sleep(InlineLyric.ModuleId);
-            if (_overlay != null) _lifecycle.Sleep(_overlay.Lyric.ModuleId);
         }
         else
         {
-            _spectrumSource?.SetSpectrumEnabled(false);
+            _lifecycle.Sleep(InlineLyric.ModuleId);
+            if (_overlay != null) _lifecycle.Sleep(_overlay.Lyric.ModuleId);
+        }
+
+        if (shouldRun && !_timer.IsEnabled)
+        {
+            _lastTick = Stopwatch.GetTimestamp();
+            _timer.Start();
+        }
+        else if (!shouldRun)
+            _timer.Stop();
+    }
+
+    private bool IsInAppSpectrumVisible =>
+        OperatingSystem.IsWindows() &&
+        _settings.ShowInAppSpectrum &&
+        !IsTransparentMinimalMode;
+
+    private bool IsMainWindowVisible =>
+        _attached &&
+        !_renderSuspended &&
+        TopLevel.GetTopLevel(this) is Window window &&
+        window.IsVisible &&
+        window.WindowState != WindowState.Minimized;
+
+    private void UpdateSpectrumCapture()
+    {
+        bool mainVisible = IsMainWindowVisible;
+        bool showSpectrum = IsInAppSpectrumVisible && mainVisible;
+        var playerSource = _player as IAudioSpectrumSource;
+        bool playerCapture = OperatingSystem.IsWindows() &&
+                             (_settings.EnableAudioSpectrum ||
+                              (showSpectrum &&
+                               _settings.SpectrumInputSource == SpectrumInputSource.CurrentPlayer));
+        playerSource?.SetSpectrumEnabled(playerCapture);
+
+        if (_systemSpectrumSource != null)
+        {
+            bool systemCapture = showSpectrum &&
+                                 _settings.SpectrumInputSource == SpectrumInputSource.SystemOutput;
+            try
+            {
+                _systemSpectrumSource.SetSpectrumEnabled(systemCapture);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("Could not update system spectrum capture: {0}", ex);
+                SetStatus("系统输出频谱采集失败：" + ex.Message);
+                InlineSpectrum.IsVisible = false;
+            }
         }
     }
 
@@ -287,6 +433,9 @@ public partial class MainView : UserControl
         ToggleLyricsBtn.Click += (_, _) => ToggleLyrics();
         GearMenuBtn.Click += (_, _) => GearMenuPanel.IsVisible = !GearMenuPanel.IsVisible;
         ToggleControlsBtn.Click += (_, _) => ToggleControls();
+        OpenModulesSettingsBtn.Click += (_, _) => OpenLyricSettings();
+        ContextOpenSettingsItem.Click += (_, _) => OpenLyricSettings();
+        ContextRestoreLayoutItem.Click += (_, _) => RestoreDefaultInterface();
         LyricSettingsBtn.Click += (_, _) => OpenLyricSettings();
         LyricSettingsCloseBtn.Click += (_, _) => CloseLyricSettings();
         LyricSettingsSaveBtn.Click += (_, _) => SaveLyricSettings();
@@ -327,6 +476,14 @@ public partial class MainView : UserControl
         ToggleOverlayBtn.Click += ToggleOverlay_Click;
         PickBgBtn.Click += PickBg_Click;
         BackdropCombo.SelectionChanged += BackdropCombo_SelectionChanged;
+        ShowAlbumCoverCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowTrackInfoCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowProgressTimelineCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowPlaybackButtonsCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowInlineLyricsCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowBottomActionBarCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        AutoHideDecorationsCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
+        ShowInAppSpectrumCheck.Click += (_, _) => ApplyModuleSettingsFromUi();
 
         ExperimentalBtn.Click += (_, _) => OpenExperimentalPanel();
         ExpCloseBtn.Click += (_, _) => CancelExperimentalChanges();
@@ -656,8 +813,6 @@ public partial class MainView : UserControl
         _controlsVisible = !_controlsVisible;
         if (_controlsVisible)
             _playbackControlsVisible = true;
-        GearMenuActions.IsVisible = _controlsVisible;
-        SponsorBtn.IsVisible = _controlsVisible && _settings.SponsorVisible;
         ToggleControlsBtn.Content = _controlsVisible ? "隐藏按钮" : "显示按钮";
         GearMenuPanel.IsVisible = false;
         UpdateLyricsLayout(true);
@@ -681,13 +836,11 @@ public partial class MainView : UserControl
             ? PlaybackControls.TranslatePoint(new Point(0, 0), PlayerDetailsPanel)
             : null;
 
-        LyricsHost.IsVisible = _lyricsVisible;
-        CenterContent.RowDefinitions = _lyricsVisible
+        bool showLyrics = _lyricsVisible && _settings.ShowInlineLyrics;
+        CenterContent.RowDefinitions = showLyrics
             ? new RowDefinitions("*,Auto")
             : new RowDefinitions("Auto,*");
-        PlaybackControls.IsVisible = _controlsVisible && _playbackControlsVisible;
-        BottomControlsPanel.IsVisible = _controlsVisible;
-        LyricActionButtons.IsVisible = _controlsVisible;
+        ApplyModuleVisibility();
         InlineLyric.SetExpandedMode(!_controlsVisible);
         ToggleLyricsBtn.Content = _lyricsVisible ? "词" : "词×";
         ToolTip.SetTip(ToggleLyricsBtn, _lyricsVisible ? "隐藏歌词" : "显示歌词");
@@ -701,6 +854,84 @@ public partial class MainView : UserControl
         PlayerDetailsPanel.InvalidateMeasure();
         RefreshTimer();
         RenderFrame(0.016);
+    }
+
+    private bool IsTransparentMinimalMode =>
+        _settings.Backdrop == BackdropMode.Transparent &&
+        _settings.AutoHideDecorationsInTransparent;
+
+    private void ApplyModuleVisibility()
+    {
+        bool minimal = IsTransparentMinimalMode;
+        bool showCover = _settings.ShowAlbumCover && !minimal;
+        bool showTrackInfo = _settings.ShowTrackInfo && !minimal;
+        bool showProgress = _settings.ShowProgressTimeline && !minimal;
+        bool showPlaybackButtons = _settings.ShowPlaybackButtons && !minimal;
+
+        CoverBorder.IsVisible = showCover;
+        TrackInfoPanel.IsVisible = showTrackInfo;
+        TrackPanel.IsVisible = showCover || showTrackInfo;
+        InlineSpectrum.IsVisible = IsInAppSpectrumVisible && _spectrumSource != null;
+        LyricsHost.IsVisible = _lyricsVisible && _settings.ShowInlineLyrics;
+        PlaybackProgressRow.IsVisible = showProgress;
+        PlaybackButtonsPanel.IsVisible = showPlaybackButtons;
+        PlaybackControls.IsVisible =
+            _controlsVisible &&
+            _playbackControlsVisible &&
+            (showProgress || showPlaybackButtons);
+        PlaybackVisibilityTools.IsVisible =
+            !minimal && (showProgress || showPlaybackButtons);
+        BottomControlsPanel.IsVisible =
+            _controlsVisible && _settings.ShowBottomActionBar && !minimal;
+        LyricActionButtons.IsVisible =
+            _controlsVisible && _settings.ShowBottomActionBar && !minimal;
+        GearHost.IsVisible = _settings.ShowBottomActionBar && !minimal;
+        GearMenuActions.IsVisible = _controlsVisible && !minimal;
+        SponsorBtn.IsVisible =
+            _controlsVisible && _settings.ShowBottomActionBar && !minimal &&
+            _settings.SponsorVisible;
+    }
+
+    private void ApplyModuleSettingsFromUi()
+    {
+        if (_loadingUi)
+            return;
+
+        _settings.ShowAlbumCover = ShowAlbumCoverCheck.IsChecked == true;
+        _settings.ShowTrackInfo = ShowTrackInfoCheck.IsChecked == true;
+        _settings.ShowProgressTimeline = ShowProgressTimelineCheck.IsChecked == true;
+        _settings.ShowPlaybackButtons = ShowPlaybackButtonsCheck.IsChecked == true;
+        _settings.ShowInlineLyrics = ShowInlineLyricsCheck.IsChecked == true;
+        _settings.ShowBottomActionBar = ShowBottomActionBarCheck.IsChecked == true;
+        _settings.AutoHideDecorationsInTransparent =
+            AutoHideDecorationsCheck.IsChecked == true;
+        _settings.ShowInAppSpectrum = ShowInAppSpectrumCheck.IsChecked == true;
+        _settings.Save();
+        UpdateLyricsLayout();
+        ConfigureSpectrum();
+    }
+
+    private void RestoreDefaultInterface()
+    {
+        _settings.ShowAlbumCover = true;
+        _settings.ShowTrackInfo = true;
+        _settings.ShowProgressTimeline = true;
+        _settings.ShowPlaybackButtons = true;
+        _settings.ShowInlineLyrics = true;
+        _settings.ShowBottomActionBar = true;
+        _settings.AutoHideDecorationsInTransparent = false;
+        _settings.ShowInAppSpectrum = false;
+        _controlsVisible = true;
+        _playbackControlsVisible = true;
+        _lyricsVisible = true;
+        ToggleControlsBtn.Content = "隐藏按钮";
+        _loadingUi = true;
+        LoadModuleSettingsToUi();
+        _loadingUi = false;
+        _settings.Save();
+        UpdateLyricsLayout();
+        ConfigureSpectrum();
+        SetStatus("已恢复默认界面布局。");
     }
 
     private void AnimatePlaybackControlsFrom(Point previousPosition)
@@ -746,6 +977,7 @@ public partial class MainView : UserControl
 
     private void OpenLyricSettings()
     {
+        LoadModuleSettingsToUi();
         LyricFontSizeSlider.Value = _settings.LyricFontSize;
         LyricFontSizeText.Text = $"{_settings.LyricFontSize:0} px";
         SelectComboByTag(LyricFontCombo, _settings.LyricFontFamily);
@@ -775,9 +1007,10 @@ public partial class MainView : UserControl
             return;
         }
         if (!Color.TryParse(PlayerIconColorInput.Text, out var iconColor) ||
-            !Color.TryParse(ProgressColorInput.Text, out var progressColor))
+            !Color.TryParse(ProgressColorInput.Text, out var progressColor) ||
+            !Color.TryParse(SpectrumColorInput.Text, out _))
         {
-            SetStatus("图标或时间轴颜色格式无效，请输入 #RRGGBB 或 #AARRGGBB");
+            SetStatus("图标、时间轴或频谱颜色格式无效，请输入 #RRGGBB 或 #AARRGGBB");
             return;
         }
 
@@ -795,9 +1028,39 @@ public partial class MainView : UserControl
         _settings.PlayerIconColor = iconColor.ToString();
         _settings.ProgressThickness = ProgressThicknessSlider.Value;
         _settings.ProgressColor = progressColor.ToString();
+        _settings.ShowAlbumCover = ShowAlbumCoverCheck.IsChecked == true;
+        _settings.ShowTrackInfo = ShowTrackInfoCheck.IsChecked == true;
+        _settings.ShowProgressTimeline = ShowProgressTimelineCheck.IsChecked == true;
+        _settings.ShowPlaybackButtons = ShowPlaybackButtonsCheck.IsChecked == true;
+        _settings.ShowInlineLyrics = ShowInlineLyricsCheck.IsChecked == true;
+        _settings.ShowBottomActionBar = ShowBottomActionBarCheck.IsChecked == true;
+        _settings.AutoHideDecorationsInTransparent =
+            AutoHideDecorationsCheck.IsChecked == true;
+        _settings.ShowInAppSpectrum = ShowInAppSpectrumCheck.IsChecked == true;
+        _settings.SpectrumInputSource = ReadComboTag<SpectrumInputSource>(
+            SpectrumInputCombo,
+            SpectrumInputSource.CurrentPlayer);
+        _settings.SpectrumPlacement = ReadComboTag<SpectrumPlacement>(
+            SpectrumPlacementCombo,
+            SpectrumPlacement.Bottom);
+        _settings.SpectrumDirection = ReadComboTag<SpectrumDirection>(
+            SpectrumDirectionCombo,
+            SpectrumDirection.Forward);
+        _settings.SpectrumColorMode = ReadComboTag<SpectrumColorMode>(
+            SpectrumColorModeCombo,
+            SpectrumColorMode.ThemeColor);
+        _settings.SpectrumColor = Color.Parse(SpectrumColorInput.Text!).ToString();
+        _settings.SpectrumBarCount = (int)Math.Round(SpectrumBarCountSlider.Value);
+        _settings.SpectrumBarWidth = SpectrumBarWidthSlider.Value;
+        _settings.SpectrumBarLength = SpectrumBarLengthSlider.Value;
+        _settings.SpectrumSpacing = SpectrumSpacingSlider.Value;
+        _settings.SpectrumXOffset = (int)(SpectrumXOffsetInput.Value ?? 0);
+        _settings.SpectrumYOffset = (int)(SpectrumYOffsetInput.Value ?? 0);
         _settings.Save();
         UpdateLyricAppearance();
         ApplyControlAppearance();
+        UpdateLyricsLayout();
+        ConfigureSpectrum();
         LyricSettingsPanel.IsVisible = false;
         SetStatus("显示设置已应用");
     }
@@ -869,80 +1132,128 @@ public partial class MainView : UserControl
 
     private void ConfigureSpectrum()
     {
-        bool enabled = OperatingSystem.IsWindows() && _settings.EnableAudioSpectrum;
-        var source = _player as IAudioSpectrumSource;
-        source?.SetSpectrumEnabled(false);
+        bool windows = OperatingSystem.IsWindows();
+        var playerSource = _player as IAudioSpectrumSource;
+        _smartLyricAi.EnergyAnalyzer =
+            windows && _settings.EnableAudioSpectrum
+                ? _player as IAudioEnergyAnalyzer
+                : null;
 
-        _spectrumSource = enabled ? source : null;
-        _smartLyricAi.EnergyAnalyzer = enabled ? _player as IAudioEnergyAnalyzer : null;
-        if (_spectrumSource == null)
+        _spectrumSource = null;
+        InlineSpectrum.IsVisible = false;
+        if (windows && _settings.ShowInAppSpectrum)
         {
-            SpectrumCanvas.IsVisible = false;
-            SpectrumCanvas.Children.Clear();
-            _spectrumBars.Clear();
-            _spectrumValues = null;
-            _spectrumBrush = null;
-            return;
-        }
-
-        SpectrumCanvas.IsVisible = true;
-        _spectrumValues ??= new float[IAudioSpectrumSource.BandCount];
-        if (_spectrumBars.Count == 0)
-        {
-            for (int i = 0; i < IAudioSpectrumSource.BandCount; i++)
+            if (_settings.SpectrumInputSource == SpectrumInputSource.CurrentPlayer)
             {
-                var bar = new Border
-                {
-                    CornerRadius = new CornerRadius(2),
-                    IsHitTestVisible = false
-                };
-                _spectrumBars.Add(bar);
-                SpectrumCanvas.Children.Add(bar);
+                _spectrumSource = playerSource;
+                if (_spectrumSource == null)
+                    SetStatus("播放当前播放器音频时，内嵌频谱才有可用信号。");
+            }
+            else
+            {
+                _systemSpectrumSource = GetSystemSpectrumSource();
+                _spectrumSource = _systemSpectrumSource;
+            }
+
+            if (_spectrumSource != null)
+            {
+                _spectrumValues ??= new float[IAudioSpectrumSource.MaxBandCount];
+                ConfigureInlineSpectrum();
+                InlineSpectrum.IsVisible = IsInAppSpectrumVisible;
             }
         }
+        else
+        {
+            _spectrumValues = null;
+        }
 
-        UpdateSpectrumAppearance();
+        var playerCapture = windows &&
+                            (_settings.EnableAudioSpectrum ||
+                             (IsInAppSpectrumVisible &&
+                              _settings.SpectrumInputSource == SpectrumInputSource.CurrentPlayer));
+        playerSource?.SetSpectrumEnabled(playerCapture);
+        UpdateSpectrumCapture();
         RefreshTimer();
     }
 
     private void UpdateSpectrumAppearance()
     {
-        if (_spectrumBars.Count == 0) return;
-
-        _spectrumBrush = new SolidColorBrush(Color.FromArgb(
-            0x70,
-            _activeLyricColor.R,
-            _activeLyricColor.G,
-            _activeLyricColor.B));
-        foreach (var bar in _spectrumBars)
-            bar.Background = _spectrumBrush;
+        ConfigureInlineSpectrum();
     }
 
-    private void UpdateSpectrumFrame()
+    private void ConfigureInlineSpectrum()
+    {
+        InlineSpectrum.Configure(
+            _settings.SpectrumPlacement,
+            _settings.SpectrumDirection,
+            _settings.SpectrumBarWidth,
+            _settings.SpectrumBarLength,
+            _settings.SpectrumSpacing,
+            _settings.SpectrumXOffset,
+            _settings.SpectrumYOffset,
+            GetSpectrumColor(),
+            _settings.SpectrumBarCount);
+    }
+
+    private ISystemAudioSpectrumSource? GetSystemSpectrumSource()
+    {
+        try
+        {
+            App.SystemAudioSpectrumSource ??= App.SystemAudioSpectrumSourceFactory?.Invoke();
+            if (App.SystemAudioSpectrumSource == null)
+            {
+                SetStatus("系统回环音频采集服务未注册，无法显示内嵌频谱。");
+                return null;
+            }
+
+            if (!ReferenceEquals(_subscribedSystemSpectrumSource, App.SystemAudioSpectrumSource))
+            {
+                if (_subscribedSystemSpectrumSource != null)
+                    _subscribedSystemSpectrumSource.CaptureFailed -= OnSystemSpectrumCaptureFailed;
+                _subscribedSystemSpectrumSource = App.SystemAudioSpectrumSource;
+                _subscribedSystemSpectrumSource.CaptureFailed += OnSystemSpectrumCaptureFailed;
+            }
+
+            return App.SystemAudioSpectrumSource;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("Could not create system spectrum source: {0}", ex);
+            SetStatus("初始化系统输出频谱失败：" + ex.Message);
+            return null;
+        }
+    }
+
+    private Color GetSpectrumColor()
+    {
+        if (_settings.SpectrumColorMode == SpectrumColorMode.AlbumColor)
+            return _activeAlbumColor;
+        if (_settings.SpectrumColorMode == SpectrumColorMode.ThemeColor)
+            return _activeLyricColor;
+        return Color.TryParse(_settings.SpectrumColor, out var color)
+            ? color
+            : Color.Parse("#B3FF72C7");
+    }
+
+    private void UpdateSpectrumFrame(double elapsedSeconds)
     {
         if (_spectrumSource == null || _spectrumValues == null ||
             _spectrumSource.TryGetSpectrum(_spectrumValues) != true)
         {
-            foreach (var bar in _spectrumBars)
-                bar.Height = 0;
-            return;
+            if (_spectrumValues != null)
+                Array.Clear(_spectrumValues);
         }
 
-        double canvasWidth = SpectrumCanvas.Bounds.Width;
-        double canvasHeight = SpectrumCanvas.Bounds.Height;
-        if (canvasWidth <= 0 || canvasHeight <= 0) return;
+        InlineSpectrum.SetSpectrum(_spectrumValues ?? Array.Empty<float>(), elapsedSeconds);
+    }
 
-        double step = canvasWidth / _spectrumBars.Count;
-        double barWidth = Math.Max(1, step * 0.68);
-        for (int i = 0; i < _spectrumBars.Count; i++)
+    private void OnSystemSpectrumCaptureFailed(Exception exception)
+    {
+        Dispatcher.UIThread.Post(() =>
         {
-            double height = 2 + Math.Clamp(_spectrumValues[i], 0, 1) * (canvasHeight - 2);
-            var bar = _spectrumBars[i];
-            bar.Width = barWidth;
-            bar.Height = height;
-            Canvas.SetLeft(bar, i * step + (step - barWidth) / 2);
-            Canvas.SetTop(bar, (canvasHeight - height) / 2);
-        }
+            Trace.TraceError("System audio spectrum capture failed: {0}", exception);
+            SetStatus("系统输出频谱采集失败：" + exception.Message);
+        });
     }
 
     private void ApplyControlAppearance()
@@ -1121,12 +1432,6 @@ public partial class MainView : UserControl
 
     private void OnTick(object? sender, EventArgs e)
     {
-        if (_player == null || !_player.IsPlaying)
-        {
-            RefreshTimer();
-            return;
-        }
-
         long now = Stopwatch.GetTimestamp();
         double dt = Stopwatch.GetElapsedTime(_lastTick, now).TotalSeconds;
         _lastTick = now;
@@ -1135,15 +1440,14 @@ public partial class MainView : UserControl
 
     private void RenderFrame(double dt)
     {
-        if (_player == null) return;
+        UpdateSpectrumFrame(dt);
+        if (_player == null || !_player.IsPlaying) return;
 
         var pos = _player.Position;
         UpdateSlider(pos);
-        UpdateSpectrumFrame();
-
         if (_lines.Count == 0) return;
 
-        // 歌词弹跳仍使用模拟节奏；真实 FFT 仅作为进度条视觉叠加。
+        // 歌词弹跳仍使用模拟节奏；FFT 仅驱动主界面内嵌频谱。
         _phase += dt * 7.5;
         double beat = Math.Pow(Math.Max(0, Math.Sin(_phase)), 4);
         if (_experimental.EnableExtraBouncePhysics)
@@ -1196,7 +1500,7 @@ public partial class MainView : UserControl
         }
 
         UpdateLyricAppearance();
-        ApplyVisualMode();
+        ApplyThemeAndBackdrop();
     }
 
     private void PushLyricsToPanels()
@@ -1279,7 +1583,7 @@ public partial class MainView : UserControl
             _overlay.Closed += (_, _) =>
             {
                 _overlay = null;
-                ApplyVisualMode();
+                ApplyThemeAndBackdrop();
                 RefreshTimer();
             };
         }
@@ -1300,7 +1604,7 @@ public partial class MainView : UserControl
             _overlay.Show();
         }
 
-        ApplyVisualMode();
+        ApplyThemeAndBackdrop();
         RefreshTimer();
         if (_overlay?.IsVisible == true && _player?.IsPlaying == true)
             _lifecycle.WakeUp(_overlay.Lyric.ModuleId);
@@ -1314,6 +1618,17 @@ public partial class MainView : UserControl
             window.Activate();
     }
 
+    public void OpenSettingsFromTray() => OpenLyricSettings();
+
+    public void UnlockOverlayFromTray()
+    {
+        if (_overlay?.IsLocked != true)
+            return;
+
+        if (!_overlay.SetLocked(false))
+            SetStatus("无法从托盘解锁桌面歌词，请检查 Windows 窗口输入设置。");
+    }
+
     // ------------------------------------------------------------------ 外观
 
     private void LoadSettingsToUi()
@@ -1321,10 +1636,42 @@ public partial class MainView : UserControl
         _loadingUi = true;
         if (!SelectComboByTag(BackdropCombo, _settings.Backdrop.ToString()))
             SelectComboByTag(BackdropCombo, nameof(BackdropMode.MicaLike));
-        SponsorBtn.IsVisible = _controlsVisible && _settings.SponsorVisible;
+        LoadModuleSettingsToUi();
         LoadBackgroundImage();
         _loadingUi = false;
     }
+
+    private void LoadModuleSettingsToUi()
+    {
+        ShowAlbumCoverCheck.IsChecked = _settings.ShowAlbumCover;
+        ShowTrackInfoCheck.IsChecked = _settings.ShowTrackInfo;
+        ShowProgressTimelineCheck.IsChecked = _settings.ShowProgressTimeline;
+        ShowPlaybackButtonsCheck.IsChecked = _settings.ShowPlaybackButtons;
+        ShowInlineLyricsCheck.IsChecked = _settings.ShowInlineLyrics;
+        ShowBottomActionBarCheck.IsChecked = _settings.ShowBottomActionBar;
+        AutoHideDecorationsCheck.IsChecked =
+            _settings.AutoHideDecorationsInTransparent;
+        ShowInAppSpectrumCheck.IsChecked = _settings.ShowInAppSpectrum;
+        ShowInAppSpectrumCheck.IsEnabled = OperatingSystem.IsWindows();
+        SelectComboByTag(SpectrumInputCombo, _settings.SpectrumInputSource.ToString());
+        SpectrumInputCombo.IsEnabled = OperatingSystem.IsWindows();
+        SelectComboByTag(SpectrumPlacementCombo, _settings.SpectrumPlacement.ToString());
+        SelectComboByTag(SpectrumDirectionCombo, _settings.SpectrumDirection.ToString());
+        SelectComboByTag(SpectrumColorModeCombo, _settings.SpectrumColorMode.ToString());
+        SpectrumColorInput.Text = _settings.SpectrumColor;
+        SpectrumBarCountSlider.Value = Math.Clamp(_settings.SpectrumBarCount, 32, 256);
+        SpectrumBarWidthSlider.Value = Math.Clamp(_settings.SpectrumBarWidth, 1, 12);
+        SpectrumBarLengthSlider.Value = Math.Clamp(_settings.SpectrumBarLength, 20, 300);
+        SpectrumSpacingSlider.Value = Math.Clamp(_settings.SpectrumSpacing, 0, 12);
+        SpectrumXOffsetInput.Value = _settings.SpectrumXOffset;
+        SpectrumYOffsetInput.Value = _settings.SpectrumYOffset;
+    }
+
+    private static T ReadComboTag<T>(ComboBox combo, T fallback) where T : struct, Enum =>
+        combo.SelectedItem is ComboBoxItem { Tag: string tag } &&
+        Enum.TryParse(tag, out T parsed)
+            ? parsed
+            : fallback;
 
     private void RemoveBackdropOption(BackdropMode mode)
     {
@@ -1363,7 +1710,7 @@ public partial class MainView : UserControl
                 _settings.TextColor = wantText;
 
             _settings.Save();
-            ApplyVisualMode();
+            ApplyThemeAndBackdrop(forceReapply: parsed == BackdropMode.Transparent);
         }
     }
 
@@ -1400,7 +1747,7 @@ public partial class MainView : UserControl
             _loadingUi = true;
             SelectComboByTag(BackdropCombo, nameof(BackdropMode.CustomImage));
             _loadingUi = false;
-            ApplyVisualMode();
+            ApplyThemeAndBackdrop();
         }
         catch (Exception ex)
         {
@@ -1427,7 +1774,7 @@ public partial class MainView : UserControl
         }
     }
 
-    private void ApplyVisualMode()
+    private void ApplyThemeAndBackdrop(bool forceReapply = false)
     {
         bool android = OperatingSystem.IsAndroid();
         var mode = _settings.Backdrop;
@@ -1471,16 +1818,7 @@ public partial class MainView : UserControl
         }
 
         if (OperatingSystem.IsWindows() && TopLevel.GetTopLevel(this) is { } top)
-        {
-            bool needsSystemMaterial = mode is BackdropMode.MicaLike
-                or BackdropMode.AcrylicBlur
-                or BackdropMode.Transparent;
-            top.TransparencyBackgroundFallback = needsSystemMaterial
-                ? Brushes.Transparent
-                : RootGrid.Background;
-            top.TransparencyLevelHint = GetTransparencyLevelHints(mode);
-            UpdateTransparencyStatus(top);
-        }
+            ApplyWindowBackdrop(top, forceReapply);
 
         var fg = mode switch
         {
@@ -1493,13 +1831,50 @@ public partial class MainView : UserControl
         TimeCurText.Foreground = fg;
         TimeTotalText.Foreground = fg;
         StatusText.Foreground = fg;
+        ApplyModuleVisibility();
+        RefreshTimer();
+    }
 
-        _overlay?.ApplyStyle(
-            _activeLyricColor,
-            _settings.LyricFontSize,
-            _settings.LyricFontFamily,
-            _settings.LyricBounceEnabled,
-            _settings.LyricBounceIntensity);
+    private void ApplyWindowBackdrop(TopLevel top, bool forceReapply = false)
+    {
+        var mode = _settings.Backdrop;
+        bool usesSystemMaterial = mode is BackdropMode.MicaLike or BackdropMode.AcrylicBlur;
+        bool usesTransparentFallback = usesSystemMaterial || mode == BackdropMode.Transparent;
+
+        top.TransparencyBackgroundFallback = usesTransparentFallback
+            ? Brushes.Transparent
+            : RootGrid.Background ?? Brushes.Transparent;
+        var targetHints = GetTransparencyLevelHints(mode);
+        if (mode == BackdropMode.Transparent && forceReapply &&
+            top is Window transparentWindow &&
+            transparentWindow.TryGetPlatformHandle() is { } transparentHandle &&
+            App.WindowBackdropController?.TryClearSystemBackdrop(transparentHandle.Handle) != true)
+            SetStatus("Windows 未能清除主窗口系统背板，透明效果可能显示异常。");
+
+        if (top is Window mainWindow)
+            mainWindow.Background = usesTransparentFallback
+                ? Brushes.Transparent
+                : RootGrid.Background ?? Brushes.Transparent;
+
+        if (mode == BackdropMode.Transparent && forceReapply)
+        {
+            top.TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
+            top.TransparencyBackgroundFallback = Brushes.Transparent;
+            RootGrid.Background = Brushes.Transparent;
+            BgOverlay.IsVisible = false;
+            top.TransparencyLevelHint = GetTransparencyLevelHints(BackdropMode.MicaLike);
+        }
+        top.TransparencyLevelHint = targetHints;
+
+        if (!usesSystemMaterial &&
+            top is Window window &&
+            window.TryGetPlatformHandle() is { } handle &&
+            App.WindowBackdropController?.TryClearSystemBackdrop(handle.Handle) != true)
+        {
+            SetStatus("Windows 未能清除主窗口系统背板，透明或自定义背景可能显示异常。");
+        }
+
+        UpdateTransparencyStatus(top);
     }
 
     private static WindowTransparencyLevel[] GetTransparencyLevelHints(BackdropMode mode)

@@ -24,6 +24,25 @@ public sealed class AppSettings
     public double ProgressThickness { get; set; } = 3;
     public string ProgressColor { get; set; } = "#FF168BFF";
     public string? BackgroundImagePath { get; set; }
+    public bool ShowAlbumCover { get; set; } = true;
+    public bool ShowTrackInfo { get; set; } = true;
+    public bool ShowProgressTimeline { get; set; } = true;
+    public bool ShowPlaybackButtons { get; set; } = true;
+    public bool ShowInlineLyrics { get; set; } = true;
+    public bool ShowBottomActionBar { get; set; } = true;
+    public bool AutoHideDecorationsInTransparent { get; set; } = true;
+    public bool ShowInAppSpectrum { get; set; }
+    public SpectrumInputSource SpectrumInputSource { get; set; } = SpectrumInputSource.CurrentPlayer;
+    public SpectrumPlacement SpectrumPlacement { get; set; } = SpectrumPlacement.Bottom;
+    public SpectrumDirection SpectrumDirection { get; set; } = SpectrumDirection.Forward;
+    public SpectrumColorMode SpectrumColorMode { get; set; } = SpectrumColorMode.ThemeColor;
+    public int SpectrumXOffset { get; set; }
+    public int SpectrumYOffset { get; set; }
+    public int SpectrumBarCount { get; set; } = 64;
+    public double SpectrumBarWidth { get; set; } = 3;
+    public double SpectrumBarLength { get; set; } = 90;
+    public double SpectrumSpacing { get; set; } = 3;
+    public string SpectrumColor { get; set; } = "#B3FF72C7";
 
     public bool EnableOnlineLyrics { get; set; }
     public bool EnableExternalAudioSource { get; set; }

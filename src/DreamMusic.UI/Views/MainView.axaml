@@ -41,7 +41,16 @@
     </UserControl.Styles>
 
     <Grid x:Name="RootGrid">
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem x:Name="ContextOpenSettingsItem" Header="打开设置"/>
+                <MenuItem x:Name="ContextRestoreLayoutItem" Header="恢复默认界面 (Ctrl+Alt+R)"/>
+            </ContextMenu>
+        </Grid.ContextMenu>
         <Border x:Name="BgOverlay" Background="#66000000" IsVisible="False"/>
+        <v:InlineSpectrumView x:Name="InlineSpectrum"
+                              IsVisible="False"
+                              IsHitTestVisible="False"/>
 
         <Grid Margin="20" RowDefinitions="*,Auto,Auto">
             <ScrollViewer x:Name="MainScrollViewer" Grid.Row="0" VerticalScrollBarVisibility="Auto">
@@ -72,7 +81,7 @@
                     <Grid x:Name="PlayerDetailsPanel" Grid.Column="1" Grid.Row="0"
                           RowDefinitions="Auto,*,Auto" VerticalAlignment="Stretch"
                           Margin="28,12,12,12">
-                        <StackPanel Grid.Row="0" Orientation="Horizontal"
+                        <StackPanel x:Name="PlaybackVisibilityTools" Grid.Row="0" Orientation="Horizontal"
                                     HorizontalAlignment="Right" Spacing="8" Margin="0,0,0,8">
                             <Button x:Name="TogglePlaybackControlsBtn" Content="❞"
                                     FontSize="24" MinWidth="52" MinHeight="48"
@@ -98,13 +107,10 @@
 
                             <StackPanel x:Name="PlaybackControls" Grid.Row="1" Spacing="4"
                                         VerticalAlignment="Center">
-                                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                <Grid x:Name="PlaybackProgressRow" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                                     <TextBlock x:Name="TimeCurText" Grid.Column="0" Text="0:00"
                                                VerticalAlignment="Center" Opacity="0.8"/>
                                     <Grid Grid.Column="1" Margin="12,0" Height="44">
-                                        <Canvas x:Name="SpectrumCanvas" IsVisible="False"
-                                                IsHitTestVisible="False" Height="24"
-                                                VerticalAlignment="Center"/>
                                         <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1"
                                                 Value="0" Classes="playerProgress">
                                             <Slider.Resources>
@@ -115,7 +121,7 @@
                                     <TextBlock x:Name="TimeTotalText" Grid.Column="2" Text="0:00"
                                                VerticalAlignment="Center" Opacity="0.8"/>
                                 </Grid>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                <StackPanel x:Name="PlaybackButtonsPanel" Orientation="Horizontal" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Spacing="12" Margin="0,8,0,0">
                                     <Button x:Name="PreviousTrackBtn" Content="|◀" MinWidth="48" MinHeight="46"
                                             Classes="playerControl playbackControl"
@@ -174,6 +180,8 @@
                         </ComboBox>
                         <Button x:Name="PickBgBtn" Content="选背景图" Classes="playerControl"
                                 HorizontalAlignment="Stretch"/>
+                        <Button x:Name="OpenModulesSettingsBtn" Content="界面模块与播放器内嵌频谱"
+                                Classes="playerControl" HorizontalAlignment="Stretch"/>
                         <Button x:Name="ExperimentalBtn" Content="⋯ 扩展" Classes="playerControl"
                                 HorizontalAlignment="Stretch"/>
                         <Button x:Name="SponsorBtn" Content="♥ 支持" IsVisible="False"
@@ -278,6 +286,81 @@
                         <TextBlock x:Name="LyricBounceIntensityText" Grid.Column="1" Foreground="White"/>
                     </Grid>
                     <Slider x:Name="LyricBounceIntensitySlider" Minimum="0" Maximum="100" Value="100"/>
+                    <Separator/>
+                    <TextBlock Text="主界面模块显示" FontWeight="SemiBold" Foreground="White"/>
+                    <CheckBox x:Name="ShowAlbumCoverCheck">
+                        <TextBlock Text="专辑封面" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ShowTrackInfoCheck">
+                        <TextBlock Text="歌曲标题 / 歌手信息" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ShowProgressTimelineCheck">
+                        <TextBlock Text="播放进度时间轴" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ShowPlaybackButtonsCheck">
+                        <TextBlock Text="上一首 / 播放暂停 / 下一首控制组" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ShowInlineLyricsCheck">
+                        <TextBlock Text="窗口内歌词面板" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="ShowBottomActionBarCheck">
+                        <TextBlock Text="底部 / 角落功能入口栏" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="AutoHideDecorationsCheck">
+                        <TextBlock Text="全透明主题自动隐藏封面、信息、控制和入口栏"
+                                   Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <Separator/>
+                    <TextBlock Text="播放器内嵌频谱" FontWeight="SemiBold" Foreground="White"/>
+                    <CheckBox x:Name="ShowInAppSpectrumCheck">
+                        <TextBlock Text="在主播放器界面显示频谱（不创建桌面窗口）" Foreground="White"
+                                   TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <TextBlock Text="音频输入" Foreground="White"/>
+                    <ComboBox x:Name="SpectrumInputCombo">
+                        <ComboBoxItem Content="当前播放器" Tag="CurrentPlayer"/>
+                        <ComboBoxItem Content="系统输出（WASAPI 回环）" Tag="SystemOutput"/>
+                    </ComboBox>
+                    <TextBlock Text="界面内贴靠位置" Foreground="White"/>
+                    <ComboBox x:Name="SpectrumPlacementCombo">
+                        <ComboBoxItem Content="底部" Tag="Bottom"/>
+                        <ComboBoxItem Content="顶部" Tag="Top"/>
+                        <ComboBoxItem Content="左侧" Tag="Left"/>
+                        <ComboBoxItem Content="右侧" Tag="Right"/>
+                    </ComboBox>
+                    <TextBlock Text="频谱方向 / 颜色来源" Foreground="White"/>
+                    <Grid ColumnDefinitions="*,*">
+                        <ComboBox x:Name="SpectrumDirectionCombo">
+                            <ComboBoxItem Content="正向" Tag="Forward"/>
+                            <ComboBoxItem Content="反向" Tag="Reverse"/>
+                            <ComboBoxItem Content="对称" Tag="Symmetric"/>
+                        </ComboBox>
+                        <ComboBox x:Name="SpectrumColorModeCombo" Grid.Column="1">
+                            <ComboBoxItem Content="自定义颜色" Tag="Custom"/>
+                            <ComboBoxItem Content="跟随封面主色" Tag="AlbumColor"/>
+                            <ComboBoxItem Content="跟随主题色" Tag="ThemeColor"/>
+                        </ComboBox>
+                    </Grid>
+                    <TextBlock Text="频谱颜色和透明度（#RRGGBB / #AARRGGBB）" Foreground="White"/>
+                    <TextBox x:Name="SpectrumColorInput" Watermark="#B3FF72C7"/>
+                    <TextBlock Text="频谱条数（32–256）" Foreground="White"/>
+                    <Slider x:Name="SpectrumBarCountSlider" Minimum="32" Maximum="256"/>
+                    <TextBlock Text="单条宽度（1–12）" Foreground="White"/>
+                    <Slider x:Name="SpectrumBarWidthSlider" Minimum="1" Maximum="12"/>
+                    <TextBlock Text="最大长度（20–300）" Foreground="White"/>
+                    <Slider x:Name="SpectrumBarLengthSlider" Minimum="20" Maximum="300"/>
+                    <TextBlock Text="条间距（0–12）" Foreground="White"/>
+                    <Slider x:Name="SpectrumSpacingSlider" Minimum="0" Maximum="12"/>
+                    <Grid ColumnDefinitions="*,*">
+                        <StackPanel>
+                            <TextBlock Text="左右偏移（px）" Foreground="White"/>
+                            <NumericUpDown x:Name="SpectrumXOffsetInput" Minimum="-2000" Maximum="2000"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="上下偏移（px）" Foreground="White"/>
+                            <NumericUpDown x:Name="SpectrumYOffsetInput" Minimum="-2000" Maximum="2000"/>
+                        </StackPanel>
+                    </Grid>
                     <WrapPanel HorizontalAlignment="Right">
                         <Button x:Name="LyricSettingsCloseBtn" Content="取消" Margin="4"/>
                         <Button x:Name="LyricSettingsSaveBtn" Content="应用" Margin="4"/>

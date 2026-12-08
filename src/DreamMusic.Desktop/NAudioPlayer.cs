@@ -59,6 +59,7 @@ public sealed class NAudioPlayer : IAudioPlayer, IAudioSpectrumSource, IAudioEne
     public bool TryGetSpectrum(Span<float> bands)
     {
         if (bands.Length < IAudioSpectrumSource.BandCount ||
+            bands.Length > IAudioSpectrumSource.MaxBandCount ||
             _spectrumWindow == null ||
             _spectrumAnalyzer == null ||
             _spectrumTap?.CopyLatest(_spectrumWindow) != true)
@@ -66,7 +67,7 @@ public sealed class NAudioPlayer : IAudioPlayer, IAudioSpectrumSource, IAudioEne
 
         _spectrumAnalyzer.CalculateBands(
             _spectrumWindow,
-            bands[..IAudioSpectrumSource.BandCount]);
+            bands);
         return true;
     }
 

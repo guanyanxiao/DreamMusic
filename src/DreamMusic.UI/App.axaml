@@ -2,6 +2,23 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="DreamMusic.App"
              RequestedThemeVariant="Dark">
+    <TrayIcon.Icons>
+        <TrayIcons>
+            <TrayIcon
+                      Icon="/Assets/app_icon.ico"
+                      ToolTipText="梦之音乐"
+                      Clicked="OnTrayIconClicked">
+                <TrayIcon.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="打开主窗口" Click="TrayShowMainWindow"/>
+                        <NativeMenuItem Header="打开设置" Click="TrayOpenSettings"/>
+                        <NativeMenuItem Header="解锁桌面歌词" Click="TrayUnlockLyrics"/>
+                        <NativeMenuItem Header="退出梦之音乐" Click="TrayExitApplication"/>
+                    </NativeMenu>
+                </TrayIcon.Menu>
+            </TrayIcon>
+        </TrayIcons>
+    </TrayIcon.Icons>
     <Application.Styles>
         <FluentTheme />
     </Application.Styles>

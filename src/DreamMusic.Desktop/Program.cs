@@ -11,6 +11,7 @@ internal static class Program
         App.PlayerFactory = () => new NAudioPlayer();
         App.WindowBackdropController = new WindowsWindowBackdropController();
         App.WindowInputController = new WindowsWindowInputController();
+        App.SystemAudioSpectrumSourceFactory = () => new WasapiLoopbackSpectrumSource();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
