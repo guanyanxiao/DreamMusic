@@ -35,11 +35,9 @@ DisableReadyPage=no
 ; 权限：安装到 Program Files 需要管理员
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
-; 语言
-DefaultLanguage=chinesesimplified
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; Flags: isdefault
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加图标:"; Flags: checkedonce
