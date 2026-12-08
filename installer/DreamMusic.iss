@@ -1,12 +1,16 @@
 ; 梦之音乐 DreamMusic - Inno Setup 安装脚本
 ; 由 GitHub Actions Windows runner 调用 ISCC 编译生成 Setup.exe
+; 注意：ISCC 相对路径以本 iss 文件所在目录（installer\）为基准
 
 #define MyAppName "梦之音乐"
 #define MyAppNameEn "DreamMusic"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "guanyanxiao"
 #define MyAppExeName "DreamMusic.exe"
-#define MyAppIcon "app_icon.ico"
+; 图标位于源码目录，相对本 iss（installer\）向上一级
+#define AppIcon "..\src\DreamMusic.Desktop\app_icon.ico"
+; publish/win 位于仓库根，相对本 iss 向上一级
+#define PublishDir "..\publish\win"
 
 [Setup]
 ; 基本信息
@@ -17,11 +21,11 @@ AppPublisher={#MyAppPublisher}
 ; 安装目录（默认 Program Files，按用户可选）
 DefaultDirName={autopf}\{#MyAppNameEn}
 DefaultGroupName={#MyAppName}
-; 图标（由 CI 复制到 installer 目录，编译时工作目录为仓库根）
-SetupIconFile=installer\app_icon.ico
+; 安装向导图标（相对本 iss 目录）
+SetupIconFile={#AppIcon}
 UninstallDisplayIcon={app}\{#MyAppExeName}
-; 输出
-OutputDir=installer\output
+; 输出（相对本 iss 目录）
+OutputDir=output
 OutputBaseFilename=DreamMusic-Setup-{#MyAppVersion}
 ; 压缩
 Compression=lzma2/ultra64
@@ -44,9 +48,9 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 
 [Files]
 ; 应用图标
-Source: "installer\app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-; publish/win 为自包含发布目录（相对仓库根），全部打包
-Source: "publish\win\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
+Source: "{#AppIcon}"; DestDir: "{app}"; Flags: ignoreversion
+; publish/win 为自包含发布目录，全部打包
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
 
 [Icons]
 ; 开始菜单快捷方式
