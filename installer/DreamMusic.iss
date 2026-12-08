@@ -12,7 +12,6 @@
 ; 基本信息
 AppId={{8F6C2A11-9E3B-4D2A-9F1A-DreamMusic001}}
 AppName={#MyAppName}
-AppVersionName={#MyAppName} {#MyAppVersion}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 ; 安装目录（默认 Program Files，按用户可选）
