@@ -1,0 +1,48 @@
+name: installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  windows-setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish self-contained win-x64
+        run: dotnet publish src/DreamMusic.Desktop -c Release -r win-x64 --self-contained true -o publish/win
+
+      - name: Copy app icon
+        shell: pwsh
+        run: Copy-Item "src\DreamMusic.Desktop\app_icon.ico" "installer\app_icon.ico" -Force
+
+      - name: Install Inno Setup (Chocolatey)
+        run: choco install innosetup -y --no-progress
+
+      - name: Install Simplified Chinese language pack
+        shell: pwsh
+        run: |
+          $langDirs = @("C:\Program Files (x86)\Inno Setup 6\Languages","C:\Program Files\Inno Setup 6\Languages")
+          $langDir = $langDirs | Where-Object { Test-Path $_ } | Select-Object -First 1
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl" -OutFile "$langDir\ChineseSimplified.isl"
+
+      - name: Compile Setup.exe
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "C:\Program Files (x86)\Inno Setup 6\ISCC.exe","C:\Program Files\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          Write-Host "Using $iscc"
+          & $iscc "installer\DreamMusic.iss"
+
+      - name: Upload Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: DreamMusic-Setup-Win-x64
+          path: installer/output/*.exe
