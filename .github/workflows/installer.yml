@@ -31,7 +31,9 @@ jobs:
         run: |
           $langDirs = @("C:\Program Files (x86)\Inno Setup 6\Languages","C:\Program Files\Inno Setup 6\Languages")
           $langDir = $langDirs | Where-Object { Test-Path $_ } | Select-Object -First 1
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl" -OutFile "$langDir\ChineseSimplified.isl"
+          if (-not $langDir) { throw "Inno Setup Languages directory not found" }
+          $url = "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl"
+          Invoke-WebRequest -Uri $url -OutFile "$langDir\ChineseSimplified.isl" -UseBasicParsing -RetryIntervalSec 5 -MaximumRetryCount 3
 
       - name: Compile Setup.exe
         shell: pwsh
