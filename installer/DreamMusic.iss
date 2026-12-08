@@ -94,18 +94,17 @@ begin
   // 只在存在用户数据目录时才弹出勾选窗口；静默卸载不进此分支（InitializeUninstall 静默时不弹窗）
   if DirExists(ExpandConstant('{userlocalappdata}\{#MyAppNameEn}')) then
   begin
-    Form := CreateCustomForm;
-    Form.ClientWidth := ScaleX(420);
-    Form.ClientHeight := ScaleY(170);
+    // Inno 6.6+：宽高在 CreateCustomForm 参数内指定，函数自动缩放，不要再 ScaleX/ScaleY
+    Form := CreateCustomForm(420, 170, False, False);
     Form.Caption := '卸载 梦之音乐';
     Form.Position := poScreenCenter;
 
     Lbl := TNewStaticText.Create(Form);
     Lbl.Parent := Form;
-    Lbl.Left := ScaleX(16);
-    Lbl.Top := ScaleY(16);
-    Lbl.Width := ScaleX(388);
-    Lbl.Height := ScaleY(56);
+    Lbl.Left := 16;
+    Lbl.Top := 16;
+    Lbl.Width := 388;
+    Lbl.Height := 56;
     Lbl.Caption :=
       '卸载即将开始。请选择是否一并删除梦之音乐的个人数据' + #13#10 +
       '（设置、自定义背景、收款码等）。' + #13#10 +
@@ -113,27 +112,27 @@ begin
 
     Chk := TNewCheckBox.Create(Form);
     Chk.Parent := Form;
-    Chk.Left := ScaleX(16);
-    Chk.Top := ScaleY(84);
-    Chk.Width := ScaleX(388);
+    Chk.Left := 16;
+    Chk.Top := 84;
+    Chk.Width := 388;
     Chk.Caption := '删除个人数据（默认勾选；取消勾选则保留，下次重装仍在）';
     Chk.Checked := True;   // 默认勾选 = 删除个人数据
 
     BtnOk := TNewButton.Create(Form);
     BtnOk.Parent := Form;
-    BtnOk.Width := ScaleX(90);
-    BtnOk.Height := ScaleY(26);
-    BtnOk.Left := Form.ClientWidth - ScaleX(90*2 + 24);
-    BtnOk.Top := Form.ClientHeight - ScaleY(26 + 16);
+    BtnOk.Width := 90;
+    BtnOk.Height := 26;
+    BtnOk.Left := Form.ClientWidth - (90*2 + 24);
+    BtnOk.Top := Form.ClientHeight - (26 + 16);
     BtnOk.Caption := '确定';
     BtnOk.ModalResult := mrOk;
 
     BtnCancel := TNewButton.Create(Form);
     BtnCancel.Parent := Form;
-    BtnCancel.Width := ScaleX(90);
-    BtnCancel.Height := ScaleY(26);
-    BtnCancel.Left := Form.ClientWidth - ScaleX(90 + 16);
-    BtnCancel.Top := Form.ClientHeight - ScaleY(26 + 16);
+    BtnCancel.Width := 90;
+    BtnCancel.Height := 26;
+    BtnCancel.Left := Form.ClientWidth - (90 + 16);
+    BtnCancel.Top := Form.ClientHeight - (26 + 16);
     BtnCancel.Caption := '取消';
     BtnCancel.ModalResult := mrCancel;
 
