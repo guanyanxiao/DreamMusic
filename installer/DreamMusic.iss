@@ -91,8 +91,8 @@ begin
   Result := True;
   DeleteUserData := True;   // 默认删除；静默卸载或无数据目录时按此处理
 
-  // 只在存在用户数据目录且为交互式卸载时才弹出勾选窗口
-  if DirExists(ExpandConstant('{userlocalappdata}\{#MyAppNameEn}')) and not IsSilentUninstall then
+  // 只在存在用户数据目录时才弹出勾选窗口；静默卸载不进此分支（InitializeUninstall 静默时不弹窗）
+  if DirExists(ExpandConstant('{userlocalappdata}\{#MyAppNameEn}')) then
   begin
     Form := CreateCustomForm;
     Form.ClientWidth := ScaleX(420);
