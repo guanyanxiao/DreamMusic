@@ -1777,9 +1777,8 @@ public partial class MainView : UserControl
         available -= 16;
         double scale = baseTotal > 0 ? available / baseTotal : 1;
         if (scale > 1) scale = 1;
-        // 单行能放下就等比缩小；放不下时 WrapPanel 会自动换行，按钮始终完整可见、不被切。
-        // 这里只负责单行收缩，下限保留可点尺寸，换行由 WrapPanel 兜底。
-        scale = Math.Max(scale, 0.55);
+        // 不设硬下限：窗口再窄也按可用宽精确收缩，保证整组放得下、图标完整不被裁。
+        scale = Math.Max(scale, 0.3);
 
         for (int i = 0; i < buttons.Length; i++)
         {
@@ -1789,17 +1788,15 @@ public partial class MainView : UserControl
             buttons[i].MinHeight = _baseButtonSize * scale;
             double icon = (i == 3 ? _baseIconSize + 2 : _baseIconSize) * scale;
             buttons[i].FontSize = icon;
+            // 内边距随比例一起缩，避免固定 Padding 把图标文字挤残。
+            buttons[i].Padding = new Thickness(8 * scale, 6 * scale);
             buttons[i].CornerRadius = new CornerRadius(_baseCornerRadius * scale);
         }
+        // 播放/暂停键原本内边距更大，单独按比例给。
+        PlayPauseBtn.Padding = new Thickness(16 * scale, 8 * scale);
 
         // 间距随宽度一起收紧，但不小于 4px，保证可分辨。
-        // WrapPanel 没有 Spacing，间距通过每个按钮的右边距控制（最后一个按钮除外）。
-        double gap = Math.Max(4, baseSpacing * scale);
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            double right = (i == buttons.Length - 1) ? 0 : gap;
-            buttons[i].Margin = new Thickness(0, 0, right, 0);
-        }
+        PlaybackButtonsPanel.Spacing = Math.Max(4, baseSpacing * scale);
     }
 
     private void UpdatePlaybackGlyphs(bool isPlaying)
