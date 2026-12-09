@@ -289,23 +289,23 @@ internal sealed class InlineSpectrumView : Control
                 {
                     double y = grow < 0 ? baseline - length : baseline;
                     rect = new Rect(axisPos + _offsetX, y, width, length);
-                    context.FillRectangle(brush!, rect, width / 2, width / 2);
+                    context.DrawRectangle(null, brush!, rect, width / 2, width / 2);
 
                     // 峰值顶：hold 后缓降的小圆头
                     double peakLen = Math.Max(3, Math.Min(1.25, _peak[si] * 1.35) * maxLen);
                     double py = grow < 0 ? baseline - peakLen - 2 : baseline + peakLen - 2;
-                    context.FillRectangle(_solidBrush!,
+                    context.DrawRectangle(null, _solidBrush!,
                         new Rect(axisPos + _offsetX, py, width, 2), 1, 1);
                 }
                 else
                 {
                     double x = grow < 0 ? baseline - length : baseline;
                     rect = new Rect(x, axisPos + _offsetY, length, width);
-                    context.FillRectangle(brush!, rect, width / 2, width / 2);
+                    context.DrawRectangle(null, brush!, rect, width / 2, width / 2);
 
                     double peakLen = Math.Max(3, Math.Min(1.25, _peak[si] * 1.35) * maxLen);
                     double px = grow < 0 ? baseline - peakLen - 2 : baseline + peakLen - 2;
-                    context.FillRectangle(_solidBrush!,
+                    context.DrawRectangle(null, _solidBrush!,
                         new Rect(px, axisPos + _offsetY, 2, width), 1, 1);
                 }
             }
@@ -319,31 +319,25 @@ internal sealed class InlineSpectrumView : Control
         LayoutMetrics(horizontal, axisLength, out double stride, out double width, out double gap);
         var (baseline, grow) = Baseline(horizontal, thickness);
 
-        var geo = new StreamGeometry();
-        using (var g = geo.Open())
+        Point? prev = null;
+        for (int i = 0; i < _levels.Length; i++)
         {
-            bool started = false;
-            for (int i = 0; i < _levels.Length; i++)
-            {
-                int si = SourceIndex(i, _levels.Length);
-                double level = _levels[si];
-                // 流动起伏：叠加缓慢正弦漂移
-                double flow = Math.Sin(_clock * 1.6 + i * 0.35) * maxLen * 0.08;
-                double len = level * maxLen + flow;
-                double axisPos = i * (width + gap) + (horizontal ? _offsetX : _offsetY);
-                double along = grow < 0 ? baseline - len : baseline + len;
+            int si = SourceIndex(i, _levels.Length);
+            double level = _levels[si];
+            // 流动起伏：叠加缓慢正弦漂移
+            double flow = Math.Sin(_clock * 1.6 + i * 0.35) * maxLen * 0.08;
+            double len = level * maxLen + flow;
+            double axisPos = i * (width + gap) + (horizontal ? _offsetX : _offsetY);
+            double along = grow < 0 ? baseline - len : baseline + len;
 
-                Point p = horizontal
-                    ? new Point(axisPos, along)
-                    : new Point(along, axisPos);
+            Point p = horizontal
+                ? new Point(axisPos, along)
+                : new Point(along, axisPos);
 
-                if (!started) { g.BeginFigure(p, false); started = true; }
-                else g.LineTo(p);
-            }
+            if (prev.HasValue && _wavePen != null)
+                context.DrawLine(_wavePen, prev.Value, p);
+            prev = p;
         }
-
-        if (_wavePen != null)
-            context.DrawGeometry(_wavePen, null, geo);
     }
 
     private void DrawRadial(DrawingContext context)
@@ -405,7 +399,6 @@ internal sealed class InlineSpectrumView : Control
             double r = 2 + level * 7;
 
             Point c = horizontal ? new Point(axisPos + width / 2, along) : new Point(along, axisPos + width / 2);
-            var glow = new EllipseGeometry(new Rect(c.X - r * 2, c.Y - r * 2, r * 4, r * 4));
             byte alpha = (byte)(120 * (0.3 + level * 0.7));
             var glowBrush = new RadialGradientBrush
             {
@@ -415,10 +408,8 @@ internal sealed class InlineSpectrumView : Control
                     new GradientStop(Colors.Transparent, 1)
                 }
             };
-            context.FillGeometry(glowBrush, glow);
-
-            var core = new EllipseGeometry(new Rect(c.X - r / 2, c.Y - r / 2, r, r));
-            context.FillGeometry(_solidBrush!, core);
+            context.DrawEllipse(glowBrush, null, c, r * 2, r * 2);
+            context.DrawEllipse(_solidBrush!, null, c, r / 2, r / 2);
         }
     }
 
@@ -437,7 +428,6 @@ internal sealed class InlineSpectrumView : Control
             double x = p.X * w;
             double y = p.Y * h;
 
-            var glow = new EllipseGeometry(new Rect(x - r * 4, y - r * 4, r * 8, r * 8));
             var brush = new RadialGradientBrush
             {
                 GradientStops =
@@ -446,7 +436,7 @@ internal sealed class InlineSpectrumView : Control
                     new GradientStop(Colors.Transparent, 1)
                 }
             };
-            context.FillGeometry(brush, glow);
+            context.DrawEllipse(brush, null, new Point(x, y), r * 4, r * 4);
         }
     }
 }
