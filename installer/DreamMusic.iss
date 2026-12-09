@@ -92,7 +92,7 @@ begin
   DeleteUserData := True;   // 默认删除；静默卸载或无数据目录时按此处理
 
   // 只在存在用户数据目录时才弹出勾选窗口；静默卸载不进此分支（InitializeUninstall 静默时不弹窗）
-  if DirExists(ExpandConstant('{userlocalappdata}\{#MyAppNameEn}')) then
+  if DirExists(ExpandConstant('{localappdata}\{#MyAppNameEn}')) then
   begin
     // Inno 6.6+：宽高在 CreateCustomForm 参数内指定，函数自动缩放，不要再 ScaleX/ScaleY
     Form := CreateCustomForm(420, 170, False, False);
@@ -152,7 +152,7 @@ var
 begin
   if (CurUninstallStep = usUninstall) and DeleteUserData then
   begin
-    DataDir := ExpandConstant('{userlocalappdata}\{#MyAppNameEn}');
+    DataDir := ExpandConstant('{localappdata}\{#MyAppNameEn}');
     if DirExists(DataDir) then
       DelTree(DataDir, True, True, True);
   end;
