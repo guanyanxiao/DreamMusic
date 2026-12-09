@@ -7,6 +7,7 @@ internal sealed class WindowsWindowBackdropController : IWindowBackdropControlle
 {
     private const int DwmaSystemBackdropType = 38;
     private const int DwmSystemBackdropNone = 1;
+    private const int DwmSystemBackdropMica = 2;
 
     public bool TryClearSystemBackdrop(nint nativeWindowHandle)
     {
@@ -14,6 +15,19 @@ internal sealed class WindowsWindowBackdropController : IWindowBackdropControlle
             return true;
 
         int backdropType = DwmSystemBackdropNone;
+        return DwmSetWindowAttribute(
+            nativeWindowHandle,
+            DwmaSystemBackdropType,
+            ref backdropType,
+            sizeof(int)) == 0;
+    }
+
+    public bool TrySetSystemBackdropMica(nint nativeWindowHandle)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
+            return true;
+
+        int backdropType = DwmSystemBackdropMica;
         return DwmSetWindowAttribute(
             nativeWindowHandle,
             DwmaSystemBackdropType,
