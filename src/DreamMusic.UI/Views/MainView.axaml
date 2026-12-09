@@ -57,10 +57,15 @@
                 Margin="24,20,24,0" Background="Transparent">
             <StackPanel HorizontalAlignment="Right">
                 <TextBlock x:Name="ClockTimeText" Text="00:00" FontSize="40" FontWeight="Light"
+                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
                            Foreground="#E6FFFFFF" HorizontalAlignment="Right"/>
-                <TextBlock x:Name="ClockLunarText" Text="" FontSize="15" Foreground="#B3FFFFFF"
+                <TextBlock x:Name="ClockLunarText" Text="" FontSize="15"
+                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
+                           Foreground="#B3FFFFFF"
                            HorizontalAlignment="Right"/>
-                <TextBlock x:Name="ClockShichenText" Text="" FontSize="15" Foreground="#B3FFD9A0"
+                <TextBlock x:Name="ClockShichenText" Text="" FontSize="15"
+                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
+                           Foreground="#B3FFD9A0"
                            HorizontalAlignment="Right"/>
             </StackPanel>
         </Border>
