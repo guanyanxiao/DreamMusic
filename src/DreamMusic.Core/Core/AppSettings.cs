@@ -60,6 +60,8 @@ public sealed class AppSettings
     public bool SpectrumMirrored { get; set; }
     // 右上角时间 / 农历叠加显示（独立开关，默认关，不做壁纸）
     public bool ShowClockOverlay { get; set; }
+    // 右上角时间字体样式：A 传统雅致(朱雀仿宋) / B 剑仙锋利(霞鹜文楷·默认) / C 草书泼墨(霞鹜臻楷) / D 硬朗剑痕(思源宋体)
+    public string ClockFontStyle { get; set; } = "B";
 
     public bool EnableOnlineLyrics { get; set; }
     public bool EnableExternalAudioSource { get; set; }

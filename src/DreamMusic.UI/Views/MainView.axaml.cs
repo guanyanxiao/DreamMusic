@@ -543,6 +543,12 @@ public partial class MainView : UserControl
         LyricSettingsBtn.Click += (_, _) => OpenLyricSettings();
         LyricSettingsCloseBtn.Click += (_, _) => CloseLyricSettings();
         LyricSettingsSaveBtn.Click += (_, _) => SaveLyricSettings();
+        ClockFontStyleCombo.SelectionChanged += (_, _) =>
+        {
+            if (_loadingUi) return;
+            if (ClockFontStyleCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+                ApplyClockFontStyle(tag);
+        };
         PlayerButtonSizeSlider.PropertyChanged += (_, e) =>
         {
             if (e.Property == RangeBase.ValueProperty)
@@ -1501,6 +1507,9 @@ public partial class MainView : UserControl
         _settings.SpectrumInverted = SpectrumInvertedCheck.IsChecked == true;
         _settings.SpectrumMirrored = SpectrumMirroredCheck.IsChecked == true;
         _settings.ShowClockOverlay = ShowClockOverlayCheck.IsChecked == true;
+        if (ClockFontStyleCombo.SelectedItem is ComboBoxItem clockItem && clockItem.Tag is string clockTag)
+            _settings.ClockFontStyle = clockTag;
+        ApplyClockFontStyle(_settings.ClockFontStyle);
         _settings.Save();
         _experimental.ApplySettings(_settings);
         UpdateLyricAppearance();
@@ -1739,6 +1748,69 @@ public partial class MainView : UserControl
                 $"{now.Year}年{now.Month}月{now.Day}日 星期{WeekNames[(int)now.DayOfWeek]}";
             ClockShichenText.Text = string.Empty;
         }
+    }
+
+    // 四套内嵌 OFL 时间字体样式：A 传统雅致 / B 剑仙锋利(默认) / C 草书泼墨 / D 硬朗剑痕
+    // 原生文字描边不支持，用 FontWeight + 前景配色 + 紧边 ImmutableDropShadowEffect 光晕近似。
+    private void ApplyClockFontStyle(string key)
+    {
+        string family;
+        FontWeight weight;
+        string timeFg;
+        string subFg;
+        double timeBlur;
+        string timeGlow;
+        double timeGlowOpacity;
+        double subBlur;
+        string subGlow;
+        double subGlowOpacity;
+        switch (key)
+        {
+            case "A": // 朱雀仿宋：细字重 + 暖金微光
+                family = "avares://DreamMusic.UI/Assets/Fonts/ZhuqueFangsong.ttf#Zhuque Fangsong (technical preview)";
+                weight = FontWeight.Light;
+                timeFg = "#E8C88A"; subFg = "#C9B285";
+                timeBlur = 6; timeGlow = "#55E8C88A"; timeGlowOpacity = 0.5;
+                subBlur = 3; subGlow = "#33E8C88A"; subGlowOpacity = 0.4;
+                break;
+            case "C": // 霞鹜臻楷：斜势墨色 + 透明度飞白，不加重光晕
+                family = "avares://DreamMusic.UI/Assets/Fonts/LXGWZhenKai.ttf#LXGW ZhenKai Slab GB";
+                weight = FontWeight.Normal;
+                timeFg = "#555555"; subFg = "#777777";
+                timeBlur = 0; timeGlow = "#00000000"; timeGlowOpacity = 0;
+                subBlur = 0; subGlow = "#00000000"; subGlowOpacity = 0;
+                break;
+            case "D": // 思源宋体 Heavy：粗字重 + 硬边 + 冷青辉光
+                family = "avares://DreamMusic.UI/Assets/Fonts/SourceHanSerifHeavy.otf#Source Han Serif SC";
+                weight = FontWeight.Heavy;
+                timeFg = "#7FD4E8"; subFg = "#9FCFE0";
+                timeBlur = 6; timeGlow = "#553FB6D6"; timeGlowOpacity = 0.6;
+                subBlur = 3; subGlow = "#333FB6D6"; subGlowOpacity = 0.4;
+                break;
+            default: // B 霞鹜文楷（默认）：加粗 + 暗金描边 + 轻微发光
+                family = "avares://DreamMusic.UI/Assets/Fonts/LXGWWenKai.ttf#LXGW WenKai";
+                weight = FontWeight.Bold;
+                timeFg = "#D9A441"; subFg = "#C9A86A";
+                timeBlur = 5; timeGlow = "#66D9A441"; timeGlowOpacity = 0.55;
+                subBlur = 3; subGlow = "#33D9A441"; subGlowOpacity = 0.4;
+                break;
+        }
+
+        var fontFamily = new FontFamily(family);
+        ApplyClockText(ClockTimeText, fontFamily, weight, timeFg, timeBlur, timeGlow, timeGlowOpacity);
+        ApplyClockText(ClockLunarText, fontFamily, weight, subFg, subBlur, subGlow, subGlowOpacity);
+        ApplyClockText(ClockShichenText, fontFamily, weight, subFg, subBlur, subGlow, subGlowOpacity);
+    }
+
+    private static void ApplyClockText(TextBlock text, FontFamily family, FontWeight weight,
+        string foreground, double blur, string glow, double glowOpacity)
+    {
+        text.FontFamily = family;
+        text.FontWeight = weight;
+        text.Foreground = new SolidColorBrush(Color.Parse(foreground));
+        text.Effect = blur > 0
+            ? new ImmutableDropShadowEffect(0, 0, blur, Color.Parse(glow), glowOpacity)
+            : null;
     }
 
     private static string LunarDayName(int day)
@@ -2599,6 +2671,9 @@ public partial class MainView : UserControl
         SpectrumInvertedCheck.IsChecked = _settings.SpectrumInverted;
         SpectrumMirroredCheck.IsChecked = _settings.SpectrumMirrored;
         ShowClockOverlayCheck.IsChecked = _settings.ShowClockOverlay;
+        if (!SelectComboByTag(ClockFontStyleCombo, _settings.ClockFontStyle))
+            SelectComboByTag(ClockFontStyleCombo, "B");
+        ApplyClockFontStyle(_settings.ClockFontStyle);
     }
 
     private static T ReadComboTag<T>(ComboBox combo, T fallback) where T : struct, Enum =>

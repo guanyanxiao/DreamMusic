@@ -57,14 +57,11 @@
                 Margin="24,20,24,0" Background="Transparent">
             <StackPanel HorizontalAlignment="Right">
                 <TextBlock x:Name="ClockTimeText" Text="00:00" FontSize="40" FontWeight="Light"
-                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
                            Foreground="#E6FFFFFF" HorizontalAlignment="Right"/>
                 <TextBlock x:Name="ClockLunarText" Text="" FontSize="15"
-                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
                            Foreground="#B3FFFFFF"
                            HorizontalAlignment="Right"/>
                 <TextBlock x:Name="ClockShichenText" Text="" FontSize="15"
-                           FontFamily="avares://DreamMusic.UI/Assets/Fonts/AaHLXK.ttf#AaHLXK"
                            Foreground="#B3FFD9A0"
                            HorizontalAlignment="Right"/>
             </StackPanel>
@@ -492,6 +489,13 @@
                         <TextBlock Text="右上角时间 / 农历显示（时钟、农历日期、十二时辰，仅叠加不做壁纸）"
                                    Foreground="White" TextWrapping="Wrap"/>
                     </CheckBox>
+                    <TextBlock Text="时间字体样式" Foreground="White"/>
+                    <ComboBox x:Name="ClockFontStyleCombo" SelectedIndex="1">
+                        <ComboBoxItem Content="传统雅致（朱雀仿宋）" Tag="A"/>
+                        <ComboBoxItem Content="剑仙锋利（霞鹜文楷·默认）" Tag="B"/>
+                        <ComboBoxItem Content="草书泼墨（霞鹜臻楷）" Tag="C"/>
+                        <ComboBoxItem Content="硬朗剑痕（思源宋体）" Tag="D"/>
+                    </ComboBox>
                     <WrapPanel HorizontalAlignment="Right">
                         <Button x:Name="LyricSettingsCloseBtn" Content="取消" Margin="4"/>
                         <Button x:Name="LyricSettingsSaveBtn" Content="应用" Margin="4"/>
