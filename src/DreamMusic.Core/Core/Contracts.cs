@@ -95,7 +95,6 @@ public sealed record AudioDiagnosticReport(
     long PeakDbfs,
     long RmsDbfs,
     long SamplesScanned,
-    long SamplesScanned,
     TimeSpan Duration
 );
 
