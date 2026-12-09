@@ -156,9 +156,22 @@
                                     <Button x:Name="BackTenBtn" Content="↶ 10"
                                             Classes="playerControl playbackControl"
                                             ToolTip.Tip="回退 10 秒"/>
-                                    <Button x:Name="PlayPauseBtn" Content="▶"
-                                            FontSize="24" Classes="playerControl playbackControl"
-                                            ToolTip.Tip="播放"/>
+                                    <Button x:Name="PlayPauseBtn"
+                                            Classes="playerControl playbackControl"
+                                            ToolTip.Tip="播放" Padding="0">
+                                        <Grid Width="22" Height="22" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <Path x:Name="PlayIcon" Data="M4,3 L19,11 L4,19 Z"
+                                                  Fill="White" Stretch="Uniform" Width="18" Height="18"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Grid x:Name="PauseIcon" ColumnDefinitions="*,*" IsVisible="False"
+                                                  Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Rectangle x:Name="PauseBarL" Fill="White" Width="5" Height="18"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Rectangle x:Name="PauseBarR" Fill="White" Width="5" Height="18" Grid.Column="1"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Grid>
+                                    </Button>
                                     <Button x:Name="ForwardTenBtn" Content="10 ↷"
                                             Classes="playerControl playbackControl"
                                             ToolTip.Tip="前进 10 秒"/>

@@ -1726,10 +1726,20 @@ public partial class MainView : UserControl
             buttons[i].Width = _baseButtonWidths[i];
             buttons[i].MinWidth = _baseButtonWidths[i];
             buttons[i].MinHeight = buttonSize;
-            buttons[i].FontSize = i == 3 ? iconSize + 2 : iconSize;
+            if (i != 3)
+            {
+                // 播放/暂停是矢量图形，不设文字字号。
+                buttons[i].FontSize = iconSize;
+            }
             buttons[i].CornerRadius = new CornerRadius(cornerRadius);
             buttons[i].Foreground = new SolidColorBrush(iconColor);
         }
+
+        // 播放/暂停矢量图标沿用统一图标色。
+        var playBrush = new SolidColorBrush(iconColor);
+        PlayIcon.Fill = playBrush;
+        PauseBarL.Fill = playBrush;
+        PauseBarR.Fill = playBrush;
 
         FitPlaybackButtonsToWidth();
 
@@ -1786,14 +1796,32 @@ public partial class MainView : UserControl
             buttons[i].Width = w;
             buttons[i].MinWidth = w;
             buttons[i].MinHeight = _baseButtonSize * scale;
-            double icon = (i == 3 ? _baseIconSize + 2 : _baseIconSize) * scale;
-            buttons[i].FontSize = icon;
-            // 内边距随比例一起缩，避免固定 Padding 把图标文字挤残。
-            buttons[i].Padding = new Thickness(8 * scale, 6 * scale);
+            if (i != 3)
+            {
+                // 播放/暂停是矢量图形，不用文字字号与文字内边距。
+                double icon = _baseIconSize * scale;
+                buttons[i].FontSize = icon;
+                buttons[i].Padding = new Thickness(8 * scale, 6 * scale);
+            }
             buttons[i].CornerRadius = new CornerRadius(_baseCornerRadius * scale);
         }
-        // 播放/暂停键原本内边距更大，单独按比例给。
-        PlayPauseBtn.Padding = new Thickness(16 * scale, 8 * scale);
+
+        // 播放/暂停矢量随按钮等比缩放，始终钉在按钮正中央，不溢出、不被裁。
+        double v = 22 * scale;
+        PlayIcon.Width = 18 * scale;
+        PlayIcon.Height = 18 * scale;
+        PauseIcon.Width = 18 * scale;
+        PauseIcon.Height = 18 * scale;
+        PauseBarL.Width = 5 * scale;
+        PauseBarL.Height = 18 * scale;
+        PauseBarR.Width = 5 * scale;
+        PauseBarR.Height = 18 * scale;
+        // 外层承载 Grid 也同步，保持整体居中。
+        if (PlayIcon.Parent is Grid host)
+        {
+            host.Width = v;
+            host.Height = v;
+        }
 
         // 间距随宽度一起收紧，但不小于 4px，保证可分辨。
         PlaybackButtonsPanel.Spacing = Math.Max(4, baseSpacing * scale);
@@ -1806,7 +1834,6 @@ public partial class MainView : UserControl
         {
             PreviousTrackBtn.Content = "⏮";
             BackTenBtn.Content = "↶ 10";
-            PlayPauseBtn.Content = isPlaying ? "⏸" : "▶";
             ForwardTenBtn.Content = "10 ↷";
             NextTrackBtn.Content = "⏭";
         }
@@ -1814,7 +1841,6 @@ public partial class MainView : UserControl
         {
             PreviousTrackBtn.Content = "◁|";
             BackTenBtn.Content = "⟲ 10";
-            PlayPauseBtn.Content = isPlaying ? "❚❚" : "▶";
             ForwardTenBtn.Content = "10 ⟳";
             NextTrackBtn.Content = "|▷";
         }
@@ -1822,10 +1848,13 @@ public partial class MainView : UserControl
         {
             PreviousTrackBtn.Content = "|◀";
             BackTenBtn.Content = "↶ 10";
-            PlayPauseBtn.Content = isPlaying ? "❚❚" : "▶";
             ForwardTenBtn.Content = "10 ↷";
             NextTrackBtn.Content = "▶|";
         }
+
+        // 播放/暂停改用矢量图形，避免文字字形在小按钮里横向溢出被裁切。
+        PlayIcon.IsVisible = !isPlaying;
+        PauseIcon.IsVisible = isPlaying;
     }
 
     private static bool TryGetAlbumColors(
