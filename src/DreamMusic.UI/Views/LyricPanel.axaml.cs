@@ -536,7 +536,8 @@ public partial class LyricPanel : UserControl, ILifecycleAware
                 ? (pos - line.StartTime).TotalMilliseconds / span
                 : 1.0;
             p = Math.Clamp(p, 0, 1);
-            double opacity = 0.45 + 0.55 * p;
+            // 刚唱到句首最亮，随演唱逐渐变暗，到句末回到基础亮度，衔接下一句。
+            double opacity = 1.0 - 0.55 * p;
             foreach (var tb in _blocks)
                 tb.Opacity = opacity;
             return;
