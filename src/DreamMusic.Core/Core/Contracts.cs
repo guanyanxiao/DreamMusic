@@ -64,7 +64,6 @@ public sealed record TrackInfo(
 
 public sealed record LyricSyllable(
     TimeSpan StartTime,
-    TimeSpan EndTime,
     string Text
 );
 
@@ -92,9 +91,10 @@ public sealed record AudioDiagnosticReport(
     int SampleRateHz,
     int ChannelCount,
     double EstimatedBitrateKbps,
-    double PeakDbfs,
-    double RmsDbfs,
     long ClippedSampleCount,
+    long PeakDbfs,
+    long RmsDbfs,
+    long SamplesScanned,
     long SamplesScanned,
     TimeSpan Duration
 );
@@ -134,7 +134,11 @@ public interface IAudioEnergyAnalyzer
 
 public interface IWindowBackdropController
 {
+    /// <summary>清除窗口的系统背板（Mica/Acrylic 等），让内容层直接透明。</summary>
     bool TryClearSystemBackdrop(nint nativeWindowHandle);
+
+    /// <summary>把窗口系统背板强制设为 Mica。用于全透明模式最小化恢复时，先让 DWM 重新认下材质，再清掉，避免掉回磨砂。</summary>
+    bool TrySetSystemBackdropMica(nint nativeWindowHandle);
 }
 
 public interface IWindowInputController
