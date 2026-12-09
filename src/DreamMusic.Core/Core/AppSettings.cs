@@ -62,6 +62,10 @@ public sealed class AppSettings
     public bool ShowClockOverlay { get; set; }
     // 右上角时间字体样式：A 传统雅致(朱雀仿宋) / B 剑仙锋利(霞鹜文楷·默认) / C 草书泼墨(霞鹜臻楷) / D 硬朗剑痕(思源宋体)
     public string ClockFontStyle { get; set; } = "B";
+    // 点击水波纹档位：Off 关闭 / Low 低配 / Mid 中配 / High 高配（独立小进程绘制，可单独结束）
+    public RippleLevel RippleLevel { get; set; } = RippleLevel.Off;
+    // 窗口失活（最小化/失去焦点）时美化进程行为：Pause 暂停保留进程 / StopFreeMemory 停止释放内存
+    public RippleOnInactive RippleOnInactive { get; set; } = RippleOnInactive.Pause;
 
     public bool EnableOnlineLyrics { get; set; }
     public bool EnableExternalAudioSource { get; set; }

@@ -17,6 +17,9 @@ public partial class App : Application
     public static IWindowInputController? WindowInputController { get; set; }
     public static ISystemAudioSpectrumSource? SystemAudioSpectrumSource { get; set; }
     public static Func<ISystemAudioSpectrumSource>? SystemAudioSpectrumSourceFactory { get; set; }
+
+    /// <summary>点击水波纹独立进程服务（Desktop 注册；未注册时为空，界面静默跳过）</summary>
+    public static IRippleEffectService? RippleEffect { get; set; }
     public static MainWindow? MainWindow { get; private set; }
     public static IClassicDesktopStyleApplicationLifetime? DesktopLifetime { get; private set; }
     public static bool IsExplicitExit { get; private set; }
@@ -44,6 +47,7 @@ public partial class App : Application
             desktop.MainWindow = MainWindow;
             desktop.Exit += (_, _) =>
             {
+                RippleEffect?.Shutdown();
                 Lifecycle.DisposeAll();
                 MainWindow?.Root.Shutdown();
                 SystemAudioSpectrumSource?.Dispose();

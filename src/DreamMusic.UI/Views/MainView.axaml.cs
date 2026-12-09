@@ -237,6 +237,8 @@ public partial class MainView : UserControl
 
         WireEvents();
         LoadSettingsToUi();
+        // 按持久化档位拉起/关闭水波纹独立进程（默认 Off 不启动）
+        App.RippleEffect?.Configure(_settings.RippleLevel);
         UpdateLyricAppearance();
         ApplyControlAppearance();
         UpdateLyricsLayout();
@@ -306,11 +308,45 @@ public partial class MainView : UserControl
                 e.NewValue is WindowState state &&
                 state != WindowState.Minimized)
                 ScheduleTransparentRefresh();
+            UpdateRippleSuspension();
+        }
+        else if (e.Property.Name == nameof(Window.IsActive))
+        {
+            UpdateRippleSuspension();
         }
         else if (e.Property.Name == nameof(TopLevel.ActualTransparencyLevel))
         {
             LogTransparencyState("ActualTransparencyLevel changed");
             UpdateTransparencyStatus(top);
+        }
+    }
+
+    private bool _rippleSuspended;
+
+    /// <summary>
+    /// 窗口最小化 / 失去焦点时按 RippleOnInactive 选项暂停或停止水波纹进程；
+    /// 重新激活时恢复（暂停过的 resume，停止过的重新拉起）。
+    /// </summary>
+    private void UpdateRippleSuspension()
+    {
+        if (App.RippleEffect == null) return;
+
+        var window = _transparencyTopLevel as Window;
+        var inactive = window == null || !window.IsActive ||
+                       window.WindowState == WindowState.Minimized;
+        if (inactive == _rippleSuspended) return;
+        _rippleSuspended = inactive;
+
+        if (inactive)
+        {
+            if (_settings.RippleOnInactive == RippleOnInactive.StopFreeMemory)
+                App.RippleEffect.Shutdown();
+            else
+                App.RippleEffect.Pause();
+        }
+        else
+        {
+            App.RippleEffect.Resume();
         }
     }
 
@@ -548,6 +584,14 @@ public partial class MainView : UserControl
             if (_loadingUi) return;
             if (ClockFontStyleCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag)
                 ApplyClockFontStyle(tag);
+        };
+        // 任意点击经 RootGrid 冒泡时，把屏幕坐标下发给水波纹独立进程（档位节流在宿主侧）
+        RootGrid.PointerPressed += (_, e) =>
+        {
+            if (App.RippleEffect == null) return;
+            var pt = e.GetPosition(RootGrid);
+            var screen = RootGrid.PointToScreen(pt);
+            App.RippleEffect.TriggerClick(screen.X, screen.Y);
         };
         PlayerButtonSizeSlider.PropertyChanged += (_, e) =>
         {
@@ -1509,7 +1553,10 @@ public partial class MainView : UserControl
         _settings.ShowClockOverlay = ShowClockOverlayCheck.IsChecked == true;
         if (ClockFontStyleCombo.SelectedItem is ComboBoxItem clockItem && clockItem.Tag is string clockTag)
             _settings.ClockFontStyle = clockTag;
+        _settings.RippleLevel = ReadComboTag<RippleLevel>(RippleLevelCombo, RippleLevel.Off);
+        _settings.RippleOnInactive = ReadComboTag<RippleOnInactive>(RippleOnInactiveCombo, RippleOnInactive.Pause);
         ApplyClockFontStyle(_settings.ClockFontStyle);
+        App.RippleEffect?.Configure(_settings.RippleLevel);
         _settings.Save();
         _experimental.ApplySettings(_settings);
         UpdateLyricAppearance();
@@ -2673,6 +2720,8 @@ public partial class MainView : UserControl
         ShowClockOverlayCheck.IsChecked = _settings.ShowClockOverlay;
         if (!SelectComboByTag(ClockFontStyleCombo, _settings.ClockFontStyle))
             SelectComboByTag(ClockFontStyleCombo, "B");
+        SelectComboByTag(RippleLevelCombo, _settings.RippleLevel.ToString());
+        SelectComboByTag(RippleOnInactiveCombo, _settings.RippleOnInactive.ToString());
         ApplyClockFontStyle(_settings.ClockFontStyle);
     }
 

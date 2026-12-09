@@ -12,6 +12,7 @@ internal static class Program
         App.WindowBackdropController = new WindowsWindowBackdropController();
         App.WindowInputController = new WindowsWindowInputController();
         App.SystemAudioSpectrumSourceFactory = () => new WasapiLoopbackSpectrumSource();
+        App.RippleEffect = new RippleProcessHost();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

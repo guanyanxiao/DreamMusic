@@ -496,6 +496,19 @@
                         <ComboBoxItem Content="草书泼墨（霞鹜臻楷）" Tag="C"/>
                         <ComboBoxItem Content="硬朗剑痕（思源宋体）" Tag="D"/>
                     </ComboBox>
+                    <Separator/>
+                    <TextBlock Text="点击水波纹档位（独立小进程，可单独结束）" Foreground="White"/>
+                    <ComboBox x:Name="RippleLevelCombo" SelectedIndex="0">
+                        <ComboBoxItem Content="关闭" Tag="Off"/>
+                        <ComboBoxItem Content="低配（约2秒一次，小波纹）" Tag="Low"/>
+                        <ComboBoxItem Content="中配（600ms间隔，中波纹）" Tag="Mid"/>
+                        <ComboBoxItem Content="高配（可连续点击，大波纹）" Tag="High"/>
+                    </ComboBox>
+                    <TextBlock Text="窗口失活时（最小化/切走）" Foreground="White"/>
+                    <ComboBox x:Name="RippleOnInactiveCombo" SelectedIndex="0">
+                        <ComboBoxItem Content="暂停（保留进程，切回立即恢复）" Tag="Pause"/>
+                        <ComboBoxItem Content="停止（释放内存，切回重新拉起）" Tag="StopFreeMemory"/>
+                    </ComboBox>
                     <WrapPanel HorizontalAlignment="Right">
                         <Button x:Name="LyricSettingsCloseBtn" Content="取消" Margin="4"/>
                         <Button x:Name="LyricSettingsSaveBtn" Content="应用" Margin="4"/>

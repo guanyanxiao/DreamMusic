@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>DreamMusic.Ripple</AssemblyName>
+    <RootNamespace>DreamMusic.Ripple</RootNamespace>
+    <Product>梦之音乐 - 点击水波纹</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 与 Desktop 项目同一 Avalonia 11.2.3 包，不引入新第三方依赖 -->
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+  </ItemGroup>
+
+</Project>
