@@ -289,23 +289,23 @@ internal sealed class InlineSpectrumView : Control
                 {
                     double y = grow < 0 ? baseline - length : baseline;
                     rect = new Rect(axisPos + _offsetX, y, width, length);
-                    context.DrawRectangle(null, brush!, rect, width / 2, width / 2);
+                    context.DrawRectangle(brush!, null, rect, width / 2, width / 2);
 
                     // 峰值顶：hold 后缓降的小圆头
                     double peakLen = Math.Max(3, Math.Min(1.25, _peak[si] * 1.35) * maxLen);
                     double py = grow < 0 ? baseline - peakLen - 2 : baseline + peakLen - 2;
-                    context.DrawRectangle(null, _solidBrush!,
+                    context.DrawRectangle(_solidBrush!, null,
                         new Rect(axisPos + _offsetX, py, width, 2), 1, 1);
                 }
                 else
                 {
                     double x = grow < 0 ? baseline - length : baseline;
                     rect = new Rect(x, axisPos + _offsetY, length, width);
-                    context.DrawRectangle(null, brush!, rect, width / 2, width / 2);
+                    context.DrawRectangle(brush!, null, rect, width / 2, width / 2);
 
                     double peakLen = Math.Max(3, Math.Min(1.25, _peak[si] * 1.35) * maxLen);
                     double px = grow < 0 ? baseline - peakLen - 2 : baseline + peakLen - 2;
-                    context.DrawRectangle(null, _solidBrush!,
+                    context.DrawRectangle(_solidBrush!, null,
                         new Rect(px, axisPos + _offsetY, 2, width), 1, 1);
                 }
             }
