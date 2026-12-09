@@ -48,6 +48,18 @@ public sealed class AppSettings
     public double SpectrumBarLength { get; set; } = 90;
     public double SpectrumSpacing { get; set; } = 3;
     public string SpectrumColor { get; set; } = "#B3FF72C7";
+    // 频谱样式：Bars 圆角渐变柱状 / Wave 波浪线 / Radial 圆环放射 / Particles 节拍粒子
+    public SpectrumStyle SpectrumStyle { get; set; } = SpectrumStyle.Bars;
+    // 圆环放射：FullCircle 整圆 / Arch 半圆拱形
+    public RadialRingMode SpectrumRadialMode { get; set; } = RadialRingMode.FullCircle;
+    // 独立飘浮光点（不绑定频谱样式，可单独开）
+    public bool SpectrumFloatingParticles { get; set; } = true;
+    // 倒挂：条向反方向生长（向下长）
+    public bool SpectrumInverted { get; set; }
+    // 整体镜像翻转
+    public bool SpectrumMirrored { get; set; }
+    // 右上角时间 / 农历叠加显示（独立开关，默认关，不做壁纸）
+    public bool ShowClockOverlay { get; set; }
 
     public bool EnableOnlineLyrics { get; set; }
     public bool EnableExternalAudioSource { get; set; }

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
@@ -452,7 +453,9 @@ public partial class MainView : UserControl
                                _attached &&
                                (!_renderSuspended || overlayVisible);
         bool spectrumRendering = IsInAppSpectrumVisible && IsMainWindowVisible;
-        bool shouldRun = playerRendering || spectrumRendering;
+        bool clockRendering = _settings.ShowClockOverlay &&
+                              !IsTransparentMinimalMode && IsMainWindowVisible;
+        bool shouldRun = playerRendering || spectrumRendering || clockRendering;
         UpdateSpectrumCapture();
 
         if (playerRendering)
@@ -1300,6 +1303,7 @@ public partial class MainView : UserControl
         TrackInfoPanel.IsVisible = showTrackInfo;
         TrackPanel.IsVisible = showCover || showTrackInfo;
         InlineSpectrum.IsVisible = IsInAppSpectrumVisible && _spectrumSource != null;
+        ClockOverlay.IsVisible = _settings.ShowClockOverlay && !minimal;
         LyricsHost.IsVisible = _lyricsVisible && _settings.ShowInlineLyrics;
         PlaybackProgressRow.IsVisible = showProgress;
         PlaybackButtonsPanel.IsVisible = showPlaybackButtons;
@@ -1489,6 +1493,14 @@ public partial class MainView : UserControl
         _settings.SpectrumSpacing = SpectrumSpacingSlider.Value;
         _settings.SpectrumXOffset = (int)(SpectrumXOffsetInput.Value ?? 0);
         _settings.SpectrumYOffset = (int)(SpectrumYOffsetInput.Value ?? 0);
+        _settings.SpectrumStyle = ReadComboTag<SpectrumStyle>(
+            SpectrumStyleCombo, SpectrumStyle.Bars);
+        _settings.SpectrumRadialMode = ReadComboTag<RadialRingMode>(
+            SpectrumRadialModeCombo, RadialRingMode.FullCircle);
+        _settings.SpectrumFloatingParticles = SpectrumFloatingParticlesCheck.IsChecked == true;
+        _settings.SpectrumInverted = SpectrumInvertedCheck.IsChecked == true;
+        _settings.SpectrumMirrored = SpectrumMirroredCheck.IsChecked == true;
+        _settings.ShowClockOverlay = ShowClockOverlayCheck.IsChecked == true;
         _settings.Save();
         _experimental.ApplySettings(_settings);
         UpdateLyricAppearance();
@@ -1609,6 +1621,7 @@ public partial class MainView : UserControl
                               _settings.SpectrumInputSource == SpectrumInputSource.CurrentPlayer));
         playerSource?.SetSpectrumEnabled(playerCapture);
         UpdateSpectrumCapture();
+        ClockOverlay.IsVisible = _settings.ShowClockOverlay && !IsTransparentMinimalMode;
         RefreshTimer();
     }
 
@@ -1622,13 +1635,18 @@ public partial class MainView : UserControl
         InlineSpectrum.Configure(
             _settings.SpectrumPlacement,
             _settings.SpectrumDirection,
+            _settings.SpectrumStyle,
+            _settings.SpectrumRadialMode,
             _settings.SpectrumBarWidth,
             _settings.SpectrumBarLength,
             _settings.SpectrumSpacing,
             _settings.SpectrumXOffset,
             _settings.SpectrumYOffset,
             GetSpectrumColor(),
-            _settings.SpectrumBarCount);
+            _settings.SpectrumBarCount,
+            _settings.SpectrumInverted,
+            _settings.SpectrumMirrored,
+            _settings.SpectrumFloatingParticles);
     }
 
     private ISystemAudioSpectrumSource? GetSystemSpectrumSource()
@@ -1681,6 +1699,67 @@ public partial class MainView : UserControl
         }
 
         InlineSpectrum.SetSpectrum(_spectrumValues ?? Array.Empty<float>(), elapsedSeconds);
+    }
+
+    // ===== 右上角时间 / 农历叠加（仅显示，不做壁纸） =====
+
+    private static readonly string[] Gan =
+        { "甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸" };
+    private static readonly string[] Zhi =
+        { "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥" };
+    private static readonly string[] LunarMonths =
+        { "正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊" };
+    private static readonly string[] WeekNames =
+        { "日", "一", "二", "三", "四", "五", "六" };
+
+    private void UpdateClockOverlay()
+    {
+        if (!ClockOverlay.IsVisible)
+            return;
+
+        DateTime now = DateTime.Now;
+        ClockTimeText.Text = $"{now.Hour:00}:{now.Minute:00}";
+
+        try
+        {
+            var cal = new ChineseLunisolarCalendar();
+            int ly = cal.GetYear(now);
+            int lm = cal.GetMonth(now);
+            int ld = cal.GetDayOfMonth(now);
+            bool leap = cal.IsLeapMonth(ly, lm);
+            string ganzhi = Gan[(ly - 4) % 10] + Zhi[(ly - 4) % 12] + "年";
+            string monthName = (leap ? "闰" : "") + LunarMonths[lm - 1] + "月";
+            ClockLunarText.Text = ganzhi + monthName + LunarDayName(ld);
+            ClockShichenText.Text = ShichenName(now.Hour, now.Minute);
+        }
+        catch
+        {
+            // 农历日历不可用时退回公历日期，不影响显示
+            ClockLunarText.Text =
+                $"{now.Year}年{now.Month}月{now.Day}日 星期{WeekNames[(int)now.DayOfWeek]}";
+            ClockShichenText.Text = string.Empty;
+        }
+    }
+
+    private static string LunarDayName(int day)
+    {
+        string[] ten = { "一", "二", "三", "四", "五", "六", "七", "八", "九", "十" };
+        if (day <= 10) return "初" + ten[day - 1];
+        if (day < 20) return day == 10 ? "初十" : "十" + ten[day - 11];
+        if (day == 20) return "二十";
+        if (day < 30) return "廿" + ten[day - 21];
+        return "三十";
+    }
+
+    private static string ShichenName(int hour, int minute)
+    {
+        int idx = ((hour + 1) % 24) / 2;
+        bool firstHalf = hour % 2 == 1;
+        int k = minute / 15;
+        string name = Zhi[idx] + "时" + (firstHalf ? "初" : "正");
+        if (k > 0)
+            name += "一二三四"[k - 1] + "刻";
+        return name;
     }
 
     private void OnSystemSpectrumCaptureFailed(Exception exception)
@@ -1966,6 +2045,7 @@ public partial class MainView : UserControl
     private void RenderFrame(double dt)
     {
         UpdateSpectrumFrame(dt);
+        UpdateClockOverlay();
         if (_player == null || !_player.IsPlaying) return;
 
         var pos = _player.Position;
@@ -2513,6 +2593,12 @@ public partial class MainView : UserControl
         SpectrumSpacingSlider.Value = Math.Clamp(_settings.SpectrumSpacing, 0, 12);
         SpectrumXOffsetInput.Value = _settings.SpectrumXOffset;
         SpectrumYOffsetInput.Value = _settings.SpectrumYOffset;
+        SelectComboByTag(SpectrumStyleCombo, _settings.SpectrumStyle.ToString());
+        SelectComboByTag(SpectrumRadialModeCombo, _settings.SpectrumRadialMode.ToString());
+        SpectrumFloatingParticlesCheck.IsChecked = _settings.SpectrumFloatingParticles;
+        SpectrumInvertedCheck.IsChecked = _settings.SpectrumInverted;
+        SpectrumMirroredCheck.IsChecked = _settings.SpectrumMirrored;
+        ShowClockOverlayCheck.IsChecked = _settings.ShowClockOverlay;
     }
 
     private static T ReadComboTag<T>(ComboBox combo, T fallback) where T : struct, Enum =>

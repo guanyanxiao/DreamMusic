@@ -52,6 +52,19 @@
                               IsVisible="False"
                               IsHitTestVisible="False"/>
 
+        <Border x:Name="ClockOverlay" IsVisible="False" IsHitTestVisible="False"
+                HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="24,20,24,0" Background="Transparent">
+            <StackPanel HorizontalAlignment="Right">
+                <TextBlock x:Name="ClockTimeText" Text="00:00" FontSize="40" FontWeight="Light"
+                           Foreground="#E6FFFFFF" HorizontalAlignment="Right"/>
+                <TextBlock x:Name="ClockLunarText" Text="" FontSize="15" Foreground="#B3FFFFFF"
+                           HorizontalAlignment="Right"/>
+                <TextBlock x:Name="ClockShichenText" Text="" FontSize="15" Foreground="#B3FFD9A0"
+                           HorizontalAlignment="Right"/>
+            </StackPanel>
+        </Border>
+
         <Grid Margin="20" RowDefinitions="*,Auto,Auto">
             <ScrollViewer x:Name="MainScrollViewer" Grid.Row="0" VerticalScrollBarVisibility="Auto">
                 <Grid x:Name="PlayerLayout" MinHeight="360"
@@ -427,6 +440,28 @@
                             <ComboBoxItem Content="跟随主题色" Tag="ThemeColor"/>
                         </ComboBox>
                     </Grid>
+                    <TextBlock Text="频谱样式" Foreground="White"/>
+                    <ComboBox x:Name="SpectrumStyleCombo">
+                        <ComboBoxItem Content="圆角渐变柱状" Tag="Bars"/>
+                        <ComboBoxItem Content="波浪线" Tag="Wave"/>
+                        <ComboBoxItem Content="圆环放射" Tag="Radial"/>
+                        <ComboBoxItem Content="节拍粒子" Tag="Particles"/>
+                    </ComboBox>
+                    <TextBlock Text="圆环模式（仅圆环放射生效）" Foreground="White"/>
+                    <ComboBox x:Name="SpectrumRadialModeCombo">
+                        <ComboBoxItem Content="整圆放射" Tag="FullCircle"/>
+                        <ComboBoxItem Content="半圆拱形" Tag="Arch"/>
+                    </ComboBox>
+                    <CheckBox x:Name="SpectrumFloatingParticlesCheck">
+                        <TextBlock Text="飘浮光点（独立开关，可不依赖频谱单独开）" Foreground="White"
+                                   TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox x:Name="SpectrumInvertedCheck">
+                        <TextBlock Text="倒挂（条向反方向生长 / 向下长）" Foreground="White"/>
+                    </CheckBox>
+                    <CheckBox x:Name="SpectrumMirroredCheck">
+                        <TextBlock Text="整体镜像翻转" Foreground="White"/>
+                    </CheckBox>
                     <TextBlock Text="频谱颜色和透明度（#RRGGBB / #AARRGGBB）" Foreground="White"/>
                     <TextBox x:Name="SpectrumColorInput" Watermark="#B3FF72C7"/>
                     <TextBlock Text="频谱条数（32–256）" Foreground="White"/>
@@ -447,6 +482,11 @@
                             <NumericUpDown x:Name="SpectrumYOffsetInput" Minimum="-2000" Maximum="2000"/>
                         </StackPanel>
                     </Grid>
+                    <Separator/>
+                    <CheckBox x:Name="ShowClockOverlayCheck">
+                        <TextBlock Text="右上角时间 / 农历显示（时钟、农历日期、十二时辰，仅叠加不做壁纸）"
+                                   Foreground="White" TextWrapping="Wrap"/>
+                    </CheckBox>
                     <WrapPanel HorizontalAlignment="Right">
                         <Button x:Name="LyricSettingsCloseBtn" Content="取消" Margin="4"/>
                         <Button x:Name="LyricSettingsSaveBtn" Content="应用" Margin="4"/>

@@ -43,6 +43,28 @@ public enum SpectrumColorMode
     ThemeColor
 }
 
+/// <summary>内嵌频谱的渲染样式。</summary>
+public enum SpectrumStyle
+{
+    /// <summary>圆角渐变柱状（圆头、底部实色→顶部透明、快上慢下+峰值顶）。</summary>
+    Bars,
+    /// <summary>流动起伏的波浪线。</summary>
+    Wave,
+    /// <summary>圆环放射（整圆 / 半圆拱形可切）。</summary>
+    Radial,
+    /// <summary>随节拍跳动的光点。</summary>
+    Particles
+}
+
+/// <summary>圆环放射样式的排布方式。</summary>
+public enum RadialRingMode
+{
+    /// <summary>整圆 360° 放射。</summary>
+    FullCircle,
+    /// <summary>半圆拱形（上半圈）放射。</summary>
+    Arch
+}
+
 public enum DistributionChannelMode
 {
     LightShellAutoFetch, // 仅下载轻量安装壳，自动拉取并安装
