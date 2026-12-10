@@ -12,14 +12,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.16" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="11.3.16" />
     <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\DreamMusic.UI\DreamMusic.UI.csproj" />
-    <!-- 水波纹独立进程：publish 时随主程序拷贝 DreamMusic.Ripple.exe -->
-    <ProjectReference Include="..\DreamMusic.Ripple\DreamMusic.Ripple.csproj" />
   </ItemGroup>
 
 </Project>
